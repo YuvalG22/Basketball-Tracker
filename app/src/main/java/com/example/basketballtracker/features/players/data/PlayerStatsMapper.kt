@@ -69,6 +69,7 @@ fun buildPlayerGameStats(
         blocks = filteredEvents.count { it.type == EventType.BLK.name },
         turnovers = filteredEvents.count { it.type == EventType.TOV.name },
         pf = filteredEvents.count { it.type == EventType.PF.name },
+        foulsDrawn = filteredEvents.count { it.type == EventType.PF_DRAWN.name },
 
         twoMade = twoMade,
         twoMiss = twoMiss,

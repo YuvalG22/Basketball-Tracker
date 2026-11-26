@@ -30,6 +30,7 @@ data class PlayerUploadResponse(
 )
 
 data class PlayerRemoteDto(
+    val season_memberships: Map<String, String>? = null,
     val id: String,
 
     @SerializedName("local_id")

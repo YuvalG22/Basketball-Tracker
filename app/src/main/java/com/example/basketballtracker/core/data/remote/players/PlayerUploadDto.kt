@@ -1,6 +1,7 @@
 package com.example.basketballtracker.core.data.remote.players
 
 data class PlayerUploadDto(
+    val seasonMemberships: Map<String, String>? = null,
     val localId: Long?,
     val name: String,
     val number: Int,

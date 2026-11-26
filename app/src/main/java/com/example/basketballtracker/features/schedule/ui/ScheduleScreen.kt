@@ -82,12 +82,12 @@ fun ScheduledRosterScreen(gameId: Long, repo: GamesRepository, playersRepo: Play
         }
         return
     }
-    NewGameSetupContent(players, saving = saving, error = error, onBack = onBack, scheduledGame = fixture) { draft ->
+    NewGameSetupContent(players, saving = saving, error = error, onBack = onBack, scheduledGame = fixture, membershipRepo = playersRepo) { draft ->
         if (!saving) {
             saving = true
             error = null
             scope.launch {
-                try { onStart(repo.startScheduledGame(gameId, draft.playerIds, quarterLengthSec)) }
+                try { onStart(repo.startScheduledGame(gameId, draft.playerIds, draft.starterIds, quarterLengthSec)) }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { error = "Could not start the game. Your selection is kept. Try again." }
                 finally { saving = false }

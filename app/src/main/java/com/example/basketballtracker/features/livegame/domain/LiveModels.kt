@@ -11,7 +11,7 @@ enum class EventType {
     TWO_MADE, TWO_MISS,
     THREE_MADE, THREE_MISS,
     REB_OFF, REB_DEF,
-    AST, STL, TOV, BLK, PF,
+    AST, STL, TOV, BLK, PF, PF_DRAWN,
     SUB_IN, SUB_OUT,
 
     //opponent events
@@ -22,6 +22,8 @@ enum class EventType {
     OPP_THREE_MISS,
     OPP_FT_MADE,
     OPP_PF,
+    OPP_REB_O,
+    OPP_REB_D,
 
     PERIOD_START,
     PERIOD_END;
@@ -33,7 +35,9 @@ enum class EventType {
         OPP_FT_MISS,
         OPP_TWO_MISS,
         OPP_THREE_MISS,
-        OPP_PF -> true
+        OPP_PF,
+        OPP_REB_O,
+        OPP_REB_D -> true
 
         else -> false
     }
@@ -45,6 +49,11 @@ enum class EventType {
 
     fun isShotEvent(): Boolean = when (this) {
         TWO_MADE, TWO_MISS, THREE_MADE, THREE_MISS -> true
+        else -> false
+    }
+
+    fun promptsRebound(): Boolean = when (this) {
+        TWO_MISS, THREE_MISS, OPP_TWO_MISS, OPP_THREE_MISS -> true
         else -> false
     }
 
@@ -61,6 +70,7 @@ enum class EventType {
         STL,
         BLK,
         TOV,
+        PF_DRAWN,
         PF -> true
 
         else -> false // Opponent / System
@@ -116,8 +126,27 @@ data class LiveEvent(
     val actionGroupId: String? = null,
     val shotZone: String? = null,
     val sourceOrder: Long = id,
-    val orderKey: String = id.toString().padStart(20, '0')
+    val orderKey: String = id.toString().padStart(20, '0'),
+    val syncStatus: String = "PENDING"
 )
+
+/** Presentation scores follow the surviving timeline, without rewriting cloud event snapshots. */
+fun List<LiveEvent>.withRunningScores(): List<LiveEvent> {
+    var team = 0
+    var opponent = 0
+    return map { event ->
+        when (event.type) {
+            EventType.TWO_MADE -> team += 2
+            EventType.THREE_MADE -> team += 3
+            EventType.FT_MADE -> team++
+            EventType.OPP_TWO_MADE -> opponent += 2
+            EventType.OPP_THREE_MADE -> opponent += 3
+            EventType.OPP_FT_MADE -> opponent++
+            else -> Unit
+        }
+        event.copy(teamScoreAtEvent = team, opponentScoreAtEvent = opponent)
+    }
+}
 
 data class PlayerBox(
     val playerId: Long,
@@ -134,6 +163,7 @@ data class PlayerBox(
     var stl: Int = 0,
     var blk: Int = 0,
     var pf: Int = 0,
+    var foulsDrawn: Int = 0,
 ) {
     val fgm get() = twom + threem
     val fga get() = twoa + threea
@@ -222,6 +252,7 @@ fun computeBoxByPlayer(
             EventType.STL -> box.stl++
             EventType.BLK -> box.blk++
             EventType.PF -> box.pf++
+            EventType.PF_DRAWN -> box.foulsDrawn++
 
             else -> Unit
         }
@@ -411,6 +442,7 @@ fun formatEvent(t: EventType) = when (t) {
     EventType.TOV -> "TOV"
     EventType.BLK -> "BLK"
     EventType.PF -> "PF"
+    EventType.PF_DRAWN -> "Foul drawn"
     EventType.SUB_IN -> "IN"
     EventType.SUB_OUT -> "OUT"
     EventType.OPP_TWO_MADE -> "2PT ✓"
@@ -420,6 +452,8 @@ fun formatEvent(t: EventType) = when (t) {
     EventType.OPP_THREE_MISS -> "3PT ✗"
     EventType.OPP_FT_MISS -> "FT ✗"
     EventType.OPP_PF -> "PF"
+    EventType.OPP_REB_O -> "REB O"
+    EventType.OPP_REB_D -> "REB D"
     EventType.PERIOD_START -> "Start Q"
     EventType.PERIOD_END -> "End Q"
 }
@@ -438,6 +472,7 @@ fun formatEventPBP(t: EventType) = when (t) {
     EventType.TOV -> "TOV"
     EventType.BLK -> "BLK"
     EventType.PF -> "PF"
+    EventType.PF_DRAWN -> "Foul drawn"
     EventType.SUB_IN -> "IN"
     EventType.SUB_OUT -> "OUT"
     EventType.OPP_TWO_MADE -> "2PT ✓"
@@ -447,6 +482,8 @@ fun formatEventPBP(t: EventType) = when (t) {
     EventType.OPP_THREE_MISS -> "3PT ✗"
     EventType.OPP_FT_MISS -> "FT ✗"
     EventType.OPP_PF -> "PF"
+    EventType.OPP_REB_O -> "REB O"
+    EventType.OPP_REB_D -> "REB D"
     EventType.PERIOD_START -> "Start Q"
     EventType.PERIOD_END -> "End Q"
 }

@@ -46,7 +46,7 @@ fun LivePanelTabs(
         )
 
         LivePanelTab(
-            text = "Play-by-Play",
+            text = "Game Events",
             selected = selectedTab == 1,
             modifier = Modifier.weight(1f),
             onClick = { onTabSelected(1) }

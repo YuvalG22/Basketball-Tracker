@@ -23,5 +23,6 @@ data class PlayerSeasonStats(
     val threea: Int,
     val ftm: Int,
     val fta: Int,
-    val photoUri: String? = null
+    val photoUri: String? = null,
+    val foulsDrawn: Int = 0
 )

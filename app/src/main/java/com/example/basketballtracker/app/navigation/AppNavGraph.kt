@@ -166,6 +166,7 @@ fun AppNavGraph(
             val players by vm.players.collectAsStateWithLifecycle()
 
             RosterScreen(
+                membershipRepo = playersRepo,
                 players = players,
                 onPlayerClick = { playerId ->
                     nav.navigate(Routes.playerDetails(playerId))

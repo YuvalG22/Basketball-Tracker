@@ -1,6 +1,7 @@
 package com.example.basketballtracker.features.players.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
@@ -32,6 +33,8 @@ import com.example.basketballtracker.core.data.db.entities.PlayerEntity
 import com.example.basketballtracker.features.newgame.ui.StyledTextField
 import com.example.basketballtracker.features.summary.ui.SummaryTopBar
 import kotlinx.coroutines.launch
+import com.example.basketballtracker.core.data.db.entities.*
+import com.example.basketballtracker.features.players.data.PlayersRepository
 
 @Composable
 fun RosterScreen(
@@ -39,15 +42,22 @@ fun RosterScreen(
     onPlayerClick: (Long) -> Unit,
     onAddPlayer: (String, Int, String?) -> Unit,
     onEditPlayer: (Long, String, Int, String?) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    membershipRepo: PlayersRepository? = null
 ) {
+    var season by rememberSaveable { mutableStateOf(GameSeason.CURRENT) }
+    var manageTeam by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val visiblePlayers = players.filter { season == "all" || it.belongsTo(season) }
+    if (manageTeam && membershipRepo != null) SeasonTeamEditor(players, season, membershipRepo) { manageTeam = false }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var editingPlayerId by rememberSaveable { mutableStateOf<Long?>(null) }
     if (showAddDialog) {
         PlayerEditorDialog(
             onDismiss = { showAddDialog = false },
             onSave = { name, number, photoUri ->
-                onAddPlayer(name, number, photoUri)
+                if (membershipRepo != null) scope.launch { membershipRepo.addPlayer(name, number, photoUri, season.takeUnless { it == "all" } ?: GameSeason.CURRENT) }
+                else onAddPlayer(name, number, photoUri)
                 showAddDialog = false
             }
         )
@@ -63,7 +73,15 @@ fun RosterScreen(
         )
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        SummaryTopBar("ROSTER", "Team directory · ${players.size} players", onBack)
+        SummaryTopBar("ROSTER", "Team directory · ${visiblePlayers.size} players", onBack)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (listOf(GameSeason.CURRENT, GameSeason.LEGACY, "all") + players.flatMap { it.memberships().keys }).distinct().forEach { s ->
+                FilterChip(selected = season == s, onClick = { season = s }, label = { Text(if (s == "all") "All players" else s) })
+            }
+        }
+        if (season != "all" && membershipRepo != null) TextButton(onClick = { manageTeam = true }) {
+            Text(if (players.any { it.needsSeasonReview() } && season == GameSeason.CURRENT) "Review 26/27 team" else "Manage season team")
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -81,7 +99,7 @@ fun RosterScreen(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            if (players.isEmpty()) {
+            if (visiblePlayers.isEmpty()) {
                 item {
                     Column(
                         modifier = Modifier.fillMaxWidth().background(SportsColors.Surface)
@@ -90,18 +108,24 @@ fun RosterScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         PlayerPhoto(null, "", modifier = Modifier.size(72.dp))
-                        Text("Build your roster", style = MaterialTheme.typography.titleLarge,
+                        Text(if (players.isEmpty()) "Build your roster" else "No players assigned to $season", style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold)
-                        Text("Add your first player to get started.", color = SportsColors.Muted)
+                        Text(if (players.isEmpty()) "Add your first player to get started." else "Use Manage season team to select existing players, or add a new player.", color = SportsColors.Muted)
                     }
                 }
             } else {
-                items(players, key = { it.id }) { player ->
+                items(visiblePlayers, key = { it.id }) { player ->
                     RosterPlayerCard(
                         player,
                         onClick = { onPlayerClick(player.id) },
                         onEdit = { editingPlayerId = player.id }
                     )
+                    if (season != "all" && membershipRepo != null) {
+                        val left = player.memberships()[season] == "left"
+                        TextButton(onClick = { scope.launch { membershipRepo.setMembership(player.id, season, if (left) "active" else "left") } }) {
+                            Text(if (left) "Left team · Restore eligibility" else "Mark as left team")
+                        }
+                    }
                     HorizontalDivider(color = SportsColors.Line)
                 }
             }

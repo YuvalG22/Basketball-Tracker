@@ -23,17 +23,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.basketballtracker.core.data.db.dao.*
 import com.example.basketballtracker.core.data.db.entities.PlayerEntity
-import com.example.basketballtracker.core.data.db.entities.RosterEntity
-import com.example.basketballtracker.core.data.remote.RetrofitClient.rosterApi
-import com.example.basketballtracker.core.data.remote.roster.RosterUploadDto
 import com.example.basketballtracker.features.games.data.GamesRepository
 import com.example.basketballtracker.features.players.data.PlayersRepository
 import com.example.basketballtracker.ui.theme.BasketballTrackerTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.example.basketballtracker.core.data.db.entities.*
+import com.example.basketballtracker.features.players.ui.SeasonTeamEditor
 
 data class NewGameDraft(val opponent: String, val home: Boolean, val round: Int,
-    val playoff: Boolean, val stage: String, val gameNumber: Int?, val playerIds: List<Long>)
+    val playoff: Boolean, val stage: String, val gameNumber: Int?, val playerIds: List<Long>,
+    val starterIds: List<Long>)
 
 @Composable
 fun NewGameScreen(defaultQuarterLengthSec: Int, gamesRepo: GamesRepository,
@@ -47,9 +47,8 @@ fun NewGameScreen(defaultQuarterLengthSec: Int, gamesRepo: GamesRepository,
     var error by remember { mutableStateOf<String?>(null) }
     val draftKey = rememberSaveable { java.util.UUID.randomUUID().toString() }
     var createdId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var rosterSaved by rememberSaveable { mutableStateOf(false) }
     val date = rememberSaveable { System.currentTimeMillis() }
-    NewGameSetupContent(players, saving, error, createdId != null, onBack) { draft ->
+    NewGameSetupContent(players, saving, error, createdId != null, onBack, membershipRepo = playersRepo) { draft ->
         if (!saving) {
             saving = true
             error = null
@@ -58,7 +57,7 @@ fun NewGameScreen(defaultQuarterLengthSec: Int, gamesRepo: GamesRepository,
                     val id = createdId ?: gamesRepo.createGame(draft.opponent, draft.home,
                         draft.round, date, defaultQuarterLengthSec, draft.playoff,
                         draft.stage.takeIf { draft.playoff }, draft.gameNumber.takeIf { draft.playoff },
-                        draft.playerIds, draftKey
+                        draft.playerIds, draft.starterIds, draftKey
                     ).also { createdId = it }
                     onStart(id)
                 } catch (e: CancellationException) { throw e
@@ -74,6 +73,7 @@ fun NewGameScreen(defaultQuarterLengthSec: Int, gamesRepo: GamesRepository,
 fun NewGameSetupContent(players: List<PlayerEntity>?, saving: Boolean = false,
     error: String? = null, setupLocked: Boolean = false,
     onBack: () -> Unit, scheduledGame: com.example.basketballtracker.core.data.db.entities.GameEntity? = null,
+    membershipRepo: PlayersRepository? = null,
     onSubmit: (NewGameDraft) -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(if (scheduledGame == null) 0 else 1) }
     var opponent by rememberSaveable { mutableStateOf(scheduledGame?.let { englishTeamName(it.opponentName) } ?: "") }
@@ -83,33 +83,54 @@ fun NewGameSetupContent(players: List<PlayerEntity>?, saving: Boolean = false,
     var stage by rememberSaveable { mutableStateOf("SEMI_FINAL") }
     var gameNumber by rememberSaveable { mutableStateOf("1") }
     var selected by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    var starters by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     var query by rememberSaveable { mutableStateOf("") }
-    val available = players.orEmpty().map { it.id }.toSet()
-    val validSelected = selected.filter { it in available }
+    val season = scheduledGame?.season ?: GameSeason.CURRENT
+    val reviewRequired = players.orEmpty().any { it.needsSeasonReview() }
+    var manageTeam by rememberSaveable { mutableStateOf(false) }
+    if (manageTeam && membershipRepo != null && players != null) SeasonTeamEditor(players, if (reviewRequired) GameSeason.CURRENT else season, membershipRepo) { manageTeam = false }
+    val availablePlayers = players.orEmpty().filter { it.eligibleFor(season) }.distinctBy { it.id }
+    val available = availablePlayers.map { it.id }.toSet()
+    val validSelected = selected.distinct().filter { it in available }
+    val validStarters = starters.distinct().filter { it in validSelected }
     val detailsValid = opponent.isNotBlank() && (!playoff || (gameNumber.toIntOrNull() ?: 0) > 0)
     val locked = saving || setupLocked
+    // Loading after recreation must not discard the saved selections.
+    LaunchedEffect(validSelected, players != null, locked) {
+        if (players != null && !locked) {
+            selected = validSelected
+            starters = starters.filter { it in validSelected }
+        }
+    }
     val focusManager = LocalFocusManager.current
-    val back = { if (!saving) { if (step == 1 && !setupLocked && scheduledGame == null) step = 0 else onBack() } }
+    val firstStep = if (scheduledGame == null) 0 else 1
+    val back = { if (!saving) { if (step > firstStep && !setupLocked) step-- else onBack() } }
+    val canContinue = !saving && !reviewRequired && detailsValid && (step == 0 ||
+        (players != null && validSelected.size >= 5 && (step == 1 || validStarters.size == 5)))
     BackHandler { back() }
     Scaffold(modifier = Modifier.fillMaxSize().imePadding(), bottomBar = {
         Surface(tonalElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (reviewRequired) Text("Review the 26/27 team before selecting a roster.")
+                if (membershipRepo != null) TextButton(onClick = { manageTeam = true }, enabled = !locked && players != null) { Text(if (reviewRequired) "Review 26/27 team" else "Manage season team") }
                 if (step == 1) Text(if (validSelected.size < 5) "Select ${5 - validSelected.size} more players to start"
                     else "${validSelected.size} players ready to play", style = MaterialTheme.typography.bodyMedium)
-                Button(enabled = !saving && detailsValid && (step == 0 || (players != null && validSelected.size >= 5)),
+                if (step == 2) Text("Selected ${validStarters.size} of 5", style = MaterialTheme.typography.bodyMedium)
+                Button(enabled = canContinue,
                     onClick = {
                         focusManager.clearFocus()
-                        if (step == 0) step = 1
+                        if (step < 2) step++
                         else onSubmit(NewGameDraft(opponent.trim(), home, round.toIntOrNull() ?: 0,
-                            playoff, stage, gameNumber.toIntOrNull(), validSelected))
+                            playoff, stage, gameNumber.toIntOrNull(), validSelected, validStarters))
                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp)) {
                     if (saving) {
                         CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
                     }
                     Text(if (saving) "Starting game…" else if (step == 0) "Continue to roster"
+                        else if (step == 1) "Continue to starters"
                         else if (error != null) "Retry start game" else "Start game")
                 }
             }
@@ -117,18 +138,28 @@ fun NewGameSetupContent(players: List<PlayerEntity>?, saving: Boolean = false,
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = back, enabled = !saving) { Text(if (step == 1 && !setupLocked && scheduledGame == null) "Back to details" else "Back") }
+                TextButton(onClick = back, enabled = !saving) { Text(when {
+                    step == 2 && !setupLocked -> "Back to roster"
+                    step == 1 && !setupLocked && scheduledGame == null -> "Back to details"
+                    else -> "Back"
+                }) }
                 Spacer(Modifier.weight(1f))
-                Text(if (scheduledGame == null) "STEP ${step + 1} OF 2" else "SELECT ROSTER", style = MaterialTheme.typography.labelMedium)
+                Text("STEP ${step - firstStep + 1} OF ${3 - firstStep}", style = MaterialTheme.typography.labelMedium)
             }
             Text(if (scheduledGame == null) "New game" else "Scheduled game", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text(if (step == 0) "Set the matchup. Then choose your team." else "Choose the players taking the court.",
+            Text(when (step) {
+                0 -> "Set the matchup. Then choose your team."
+                1 -> "Choose the players available for this game."
+                else -> "Choose five players to be on court at tipoff."
+            },
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (scheduledGame == null) Row(Modifier.padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf("1  Game details", "2  Select roster").forEachIndexed { index, title ->
+            Row(Modifier.padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val titles = if (scheduledGame == null) listOf("Game details", "Select roster", "Select starters")
+                    else listOf("Select roster", "Select starters")
+                titles.forEachIndexed { index, title ->
                     Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
-                        color = if (step == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
-                        Text(title, Modifier.padding(12.dp), fontWeight = FontWeight.SemiBold)
+                        color = if (step == index + firstStep) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+                        Text("${index + 1}  $title", Modifier.padding(12.dp), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -154,6 +185,17 @@ fun NewGameSetupContent(players: List<PlayerEntity>?, saving: Boolean = false,
                         }
                     } }
                 }
+            } else if (step == 2) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("setup-starters"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    item { Text("Select starters", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                    items(availablePlayers.filter { it.id in validSelected }, key = { it.id }) { player ->
+                        val checked = player.id in validStarters
+                        SetupPlayerRow(player, checked, !locked && (checked || validStarters.size < 5), "starter") {
+                            starters = if (checked) starters - player.id else validStarters + player.id
+                        }
+                    }
+                }
             } else {
                 val summary: @Composable () -> Unit = {
                     SetupCard("Your matchup") {
@@ -171,29 +213,24 @@ fun NewGameSetupContent(players: List<PlayerEntity>?, saving: Boolean = false,
                             if (!wide) item { summary() }
                             item {
                                 Text("Select roster", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text("${validSelected.size} selected · ${players?.size ?: 0} available")
+                                Text("${validSelected.size} selected · ${availablePlayers.size} available")
                             }
-                            item { OutlinedTextField(query, { query = it }, label = { Text("Search name or jersey number") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                            item { OutlinedTextField(query, { query = it }, label = { Text("Search name or jersey number") }, singleLine = true, enabled = !locked, modifier = Modifier.fillMaxWidth()) }
                             item { Row {
                                 TextButton(onClick = { selected = available.toList() }, enabled = !locked && available.isNotEmpty()) { Text("Select all") }
-                                TextButton(onClick = { selected = emptyList() }, enabled = !locked && selected.isNotEmpty()) { Text("Clear selection") }
+                                TextButton(onClick = { selected = emptyList(); starters = emptyList() }, enabled = !locked && selected.isNotEmpty()) { Text("Clear selection") }
                             } }
                             when {
                                 players == null -> item { Text("Loading players…") }
-                                players.isEmpty() -> item { Text("No players yet. Add players from the Players screen, then return to set up a game.") }
+                                availablePlayers.isEmpty() -> item { Text("No players yet. Add players from the Players screen, then return to set up a game.") }
                                 else -> {
-                                    val matching = players.filter { it.name.contains(query.trim(), true) || it.number.toString().contains(query.trim().removePrefix("#")) }
+                                    val matching = availablePlayers.filter { it.name.contains(query.trim(), true) || it.number.toString().contains(query.trim().removePrefix("#")) }
                                     if (matching.isEmpty()) item { Text("No players match your search.") }
                                     items(matching, key = { it.id }) { player ->
                                         val checked = player.id in validSelected
-                                        Surface(shape = RoundedCornerShape(14.dp), color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
-                                            Row(Modifier.fillMaxWidth().toggleable(checked, enabled = !locked, role = Role.Checkbox) {
-                                                selected = if (checked) selected - player.id else selected + player.id
-                                            }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Text("#${player.number}", Modifier.widthIn(min = 48.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                                Text(player.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                                                Checkbox(checked, onCheckedChange = null, enabled = !locked)
-                                            }
+                                        SetupPlayerRow(player, checked, !locked, "roster") {
+                                            selected = if (checked) selected - player.id else selected + player.id
+                                            if (checked) starters = starters - player.id
                                         }
                                     }
                                 }
@@ -202,6 +239,19 @@ fun NewGameSetupContent(players: List<PlayerEntity>?, saving: Boolean = false,
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SetupPlayerRow(player: PlayerEntity, checked: Boolean, enabled: Boolean, tag: String, onToggle: () -> Unit) {
+    Surface(shape = RoundedCornerShape(14.dp), color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().testTag("$tag-player-${player.id}")
+            .toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
+            .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("#${player.number}", Modifier.widthIn(min = 48.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(player.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Checkbox(checked, onCheckedChange = null, enabled = enabled)
         }
     }
 }

@@ -67,6 +67,8 @@ import com.example.basketballtracker.features.livegame.domain.GameClock
 import com.example.basketballtracker.features.livegame.domain.ShotMeta
 import com.example.basketballtracker.features.livegame.ui.components.ActionButton
 import com.example.basketballtracker.features.livegame.ui.components.FoulDots
+import com.example.basketballtracker.features.livegame.ui.components.ClockToggleButton
+import com.example.basketballtracker.features.livegame.ui.components.NextPeriodButton
 import com.example.basketballtracker.ui.theme.inter
 import com.example.basketballtracker.utils.formatClock
 import com.example.basketballtracker.utils.periodLabel
@@ -105,18 +107,20 @@ fun ScoreBoardPanel(
         shape = RoundedCornerShape(0.dp),
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1.5f)
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 ClockControls(
                     clock = clock,
                     onToggleClock = onToggleClock,
-                    onNextQuarter = onNextQuarter
+                    onNextQuarter = onNextQuarter,
+                    enabled = enabled && !isEnded
                 )
             }
             Box(
@@ -135,11 +139,10 @@ fun ScoreBoardPanel(
                     awayFouls = awayFouls,
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 16.dp),
+                    .weight(1.5f)
+                    .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Row(
@@ -311,7 +314,7 @@ fun ScoreBoardClock(
             color = if (!clock.isRunning && clock.secRemaining < 600) {
                 MaterialTheme.colorScheme.error
             } else if (clock.isRunning) {
-                SportsColors.Accent
+                SportsColors.Green
             } else {
                 SportsColors.Text
             },
@@ -341,43 +344,17 @@ fun ClockControls(
     clock: GameClock,
     onToggleClock: () -> Unit,
     onNextQuarter: () -> Unit,
+    enabled: Boolean = true,
 ) {
-    val haptic = LocalHapticFeedback.current
     Row(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onToggleClock()
-            },
-            Modifier.size(64.dp)
-        ) {
-            Icon(
-                imageVector = if (!clock.isRunning) Icons.Default.PlayCircleOutline else Icons.Default.PauseCircleOutline,
-                contentDescription = "playPause",
-                tint = SportsColors.Text,
-                modifier = Modifier.size(48.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        OutlinedButton(
+        ClockToggleButton(clock.isRunning, onToggleClock, enabled, Modifier.weight(1f))
+        NextPeriodButton(
             onClick = onNextQuarter,
-            enabled = !clock.isRunning,
-            border = BorderStroke(
-                width = 2.dp,
-                color = SportsColors.Text
-            ),
-            shape = RoundedCornerShape(4.dp),
-        ) {
-            Text(
-                "Next Period",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+            enabled = enabled && !clock.isRunning)
     }
 }
 

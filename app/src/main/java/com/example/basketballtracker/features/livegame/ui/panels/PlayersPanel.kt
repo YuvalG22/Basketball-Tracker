@@ -215,12 +215,6 @@ fun PlayersPanel(
                 .fillMaxSize()
                 .padding(12.dp)
         ) {
-            Text(
-                "On Court",
-                style = MaterialTheme.typography.titleSmall,
-                color = SportsColors.Muted
-            )
-            Spacer(Modifier.height(4.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(onCourtPlayers, key = { it.id }) { player ->
                     val isSelected = player.id == selectedId
@@ -330,7 +324,7 @@ private fun PlayerCard(
                         .width(10.dp)
                         .padding(start = 1.dp)
                         .fillMaxHeight()
-                        .background(SportsColors.Accent)
+                        .background(SportsColors.Green)
                 )
             }
             Row(
@@ -486,6 +480,7 @@ fun calculatePlayerBox(
         blk = playerEvents.count { it.type == EventType.BLK },
         tov = playerEvents.count { it.type == EventType.TOV },
         pf = playerEvents.count { it.type == EventType.PF },
+        foulsDrawn = playerEvents.count { it.type == EventType.PF_DRAWN },
 
         twom = twoMade,
         twoa = twoMade + twoMiss,

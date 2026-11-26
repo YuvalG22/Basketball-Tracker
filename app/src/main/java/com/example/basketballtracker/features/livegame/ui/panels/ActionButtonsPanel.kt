@@ -130,6 +130,9 @@ fun ActionButtonsPanel(
                     ActionButton("OPP FT MADE", EventType.OPP_FT_MADE, onEvent, opponentEnabled)
                     ActionButton("OPP FT MISS", EventType.OPP_FT_MISS, onEvent, opponentEnabled)
                 }
+                Row {
+                    ActionButton("OPP PF", EventType.OPP_PF, onEvent, opponentEnabled)
+                }
                 Text("Selected player actions: $selectedPlayerName", style = MaterialTheme.typography.titleSmall)
                 HorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),

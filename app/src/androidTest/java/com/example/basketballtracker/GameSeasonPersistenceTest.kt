@@ -77,7 +77,9 @@ class GameSeasonPersistenceTest {
                 override suspend fun getGames(includeDeleted: Boolean) = emptyList<GameRemoteDto>()
                 override suspend fun deleteGameFromCloud(remoteId: String) = Unit
             }
-            val id = GamesRepository(db.gameDao(), api).createGame("Visitors", true, 1, 0, 600, false, null, null)
+            val players = (1..5).map { db.playerDao().insert(PlayerEntity(name = "Player $it", number = it)) }
+            val id = GamesRepository(db.gameDao(), api, database = db).createGame(
+                "Visitors", true, 1, 0, 600, false, null, null, players, players)
             assertEquals(GameSeason.CURRENT, db.gameDao().getById(id)!!.season)
             // Creation is local-first; acknowledge it before applying a server refresh.
             db.gameDao().markSynced(id, "new-game")

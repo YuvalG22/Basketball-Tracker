@@ -1,17 +1,16 @@
 package com.example.basketballtracker.features.games.data
 
-import android.util.Log
 import androidx.room.withTransaction
+import com.example.basketballtracker.core.data.db.entities.eligibleFor
+import com.example.basketballtracker.core.data.db.entities.needsSeasonReview
 import com.example.basketballtracker.core.data.db.AppDatabase
 import com.example.basketballtracker.core.data.db.entities.RosterEntity
+import com.example.basketballtracker.core.data.db.entities.EventEntity
 import com.example.basketballtracker.core.data.db.dao.GameDao
 import com.example.basketballtracker.core.data.db.entities.GameEntity
 import com.example.basketballtracker.core.data.db.entities.GameStatus
 import com.example.basketballtracker.core.data.db.entities.GameSeason
-import com.example.basketballtracker.core.data.mapper.toUploadDto
-import com.example.basketballtracker.core.data.remote.games.DeleteGameDto
 import com.example.basketballtracker.core.data.remote.games.GameApi
-import com.example.basketballtracker.core.data.remote.games.GameScoreUpdateDto
 import kotlinx.coroutines.flow.Flow
 
 class GamesRepository(private val gameDao: GameDao, private val gameApi: GameApi, private val onChanged: () -> Unit = {}, private val database: AppDatabase? = null) {
@@ -26,11 +25,12 @@ class GamesRepository(private val gameDao: GameDao, private val gameApi: GameApi
         isPlayoff: Boolean,
         playoffStage: String?,
         playoffGameNumber: Int?,
-        playerIds: List<Long> = emptyList(),
+        playerIds: List<Long>,
+        starterIds: List<Long>,
         syncKey: String = java.util.UUID.randomUUID().toString()
     ): Long {
 
-        gameDao.getBySyncKey(syncKey)?.let { return it.id }
+        val db = checkNotNull(database)
         val game = GameEntity(
             syncKey = syncKey,
             season = GameSeason.CURRENT,
@@ -49,14 +49,16 @@ class GamesRepository(private val gameDao: GameDao, private val gameApi: GameApi
             status = GameStatus.LIVE
         )
 
-        val save: suspend () -> Long = save@ {
-            val existing = gameDao.getBySyncKey(syncKey)
-            val id = existing?.id ?: gameDao.insert(game)
-            if (existing != null) return@save id
-            database?.rosterDao()?.insertAll(playerIds.map { RosterEntity(id, it) })
+        val localId = db.withTransaction {
+            // A committed start owns its lineup, even if a retry carries different selections.
+            gameDao.getBySyncKey(syncKey)?.let { return@withTransaction it.id }
+            require(quarterLengthSec > 0)
+            val ids = validateLineup(db, playerIds, starterIds, game.season)
+            val id = gameDao.insert(game)
+            db.rosterDao().insertAll(ids.map { RosterEntity(id, it) })
+            recordStarters(db, id, starterIds, quarterLengthSec)
             id
         }
-        val localId = if (database != null) database.withTransaction { save() } else save()
 
         onChanged()
 
@@ -65,26 +67,47 @@ class GamesRepository(private val gameDao: GameDao, private val gameApi: GameApi
 
     suspend fun getById(id: Long): GameEntity? = gameDao.getById(id)
 
-    suspend fun startScheduledGame(id: Long, playerIds: List<Long>, quarterLengthSec: Int): Long {
+    suspend fun startScheduledGame(id: Long, playerIds: List<Long>, starterIds: List<Long>, quarterLengthSec: Int): Long {
         val db = checkNotNull(database)
         db.withTransaction {
             val game = checkNotNull(gameDao.getById(id)) { "Game unavailable" }
             check(!game.isDeleted) { "Game unavailable" }
             if (game.status == GameStatus.LIVE) return@withTransaction
             check(game.status == GameStatus.SCHEDULED) { "Game already finished" }
-            val ids = playerIds.distinct()
-            require(ids.size >= 5 && ids.all { db.playerDao().getPlayerById(it)?.isDeleted == false }) {
-                "Select at least five available players"
-            }
+            val ids = validateLineup(db, playerIds, starterIds, game.season)
             require(quarterLengthSec > 0)
             db.rosterDao().insertAll(ids.map { RosterEntity(id, it) })
             gameDao.update(game.copy(status = GameStatus.LIVE, quarterLengthSec = quarterLengthSec,
                 quartersCount = 4, currentPeriod = 1, clockSecRemaining = quarterLengthSec,
+                teamScore = 0, opponentScore = 0,
                 isClockRunning = false, lastClockStartedAt = null, syncStatus = "PENDING",
                 localRevision = game.localRevision + 1, mutationKey = java.util.UUID.randomUUID().toString()))
+            recordStarters(db, id, starterIds, quarterLengthSec)
         }
         onChanged()
         return id
+    }
+
+    private suspend fun validateLineup(db: AppDatabase, playerIds: List<Long>, starterIds: List<Long>, season: String): List<Long> {
+        require(db.playerDao().currentPlayers().none { it.needsSeasonReview() }) { "Review the 26/27 team first" }
+        val ids = playerIds.distinct()
+        require(ids.size >= 5 && ids.all { db.playerDao().getPlayerById(it)?.eligibleFor(season) == true }) {
+            "Select at least five available players"
+        }
+        require(starterIds.size == 5 && starterIds.distinct().size == 5 && starterIds.all { it in ids }) {
+            "Select exactly five distinct starters from the roster"
+        }
+        return ids
+    }
+
+    private suspend fun recordStarters(db: AppDatabase, gameId: Long, starterIds: List<Long>, quarterLengthSec: Int) {
+        // Each starter is an ordinary substitution with its own action group and undo.
+        starterIds.forEach { playerId ->
+            db.eventDao().recordAction(listOf(EventEntity(
+                gameId = gameId, playerId = playerId, type = "SUB_IN", period = 1,
+                clockSecRemaining = quarterLengthSec, createdAt = System.currentTimeMillis()
+            )))
+        }
     }
 
     fun observeGames(): Flow<List<GameEntity>> =

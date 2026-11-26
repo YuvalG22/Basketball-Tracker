@@ -22,4 +22,5 @@ data class PlayerEntity(
     @ColumnInfo(defaultValue = "0") val localRevision: Long = 0,
     @ColumnInfo(defaultValue = "0") val serverVersion: Long = 0,
     @ColumnInfo(defaultValue = "0") val isDeleted: Boolean = false,
+    @ColumnInfo(defaultValue = "'{}'") val seasonMemberships: String = "{\"26/27\":\"active\"}",
 )

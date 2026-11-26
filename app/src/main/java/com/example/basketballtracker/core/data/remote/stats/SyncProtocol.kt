@@ -18,7 +18,7 @@ suspend fun requireSupportedSyncProtocol(fetch: suspend () -> SyncCapabilities) 
         val endpoint = request?.url?.newBuilder()?.query(null)?.build()?.toString() ?: "/sync/capabilities"
         throw SyncBackendUpgradeRequired(endpoint, cause = error)
     }
-    if (capabilities.protocolVersion < 2) {
+    if (capabilities.protocolVersion < 3) {
         throw SyncBackendUpgradeRequired("/sync/capabilities", capabilities.protocolVersion)
     }
 }

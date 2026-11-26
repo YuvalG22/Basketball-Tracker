@@ -18,6 +18,22 @@ interface EventDao {
     @Query("DELETE FROM pending_actions WHERE gameId = :gameId")
     suspend fun clearDraft(gameId: Long)
 
+    @Transaction
+    suspend fun recordEventWithDraft(event: EventEntity, payload: String) {
+        recordAction(listOf(event))
+        saveDraft(event.gameId, payload)
+    }
+
+    @Transaction
+    suspend fun recordFollowUpAndClearDraft(followUp: EventEntity, sourceSyncKey: String, linkAction: Boolean = false) {
+        val source = getBySyncKey(sourceSyncKey)
+        check(source != null && source.gameId == followUp.gameId &&
+            source.syncStatus !in listOf("PENDING_DELETE", "DELETED")) { "The original event was deleted." }
+        check(getDraft(followUp.gameId) != null) { "The action was already resolved." }
+        recordAction(listOf(if (linkAction) followUp.copy(actionGroupId = source.actionGroupId) else followUp))
+        clearDraft(followUp.gameId)
+    }
+
     companion object {
         val scoringTypes = setOf("TWO_MADE", "THREE_MADE", "FT_MADE", "OPP_TWO_MADE", "OPP_THREE_MADE", "OPP_FT_MADE")
     }
@@ -38,6 +54,17 @@ interface EventDao {
 
     @Query("SELECT * FROM events WHERE gameId = :gameId AND actionGroupId = :groupId AND syncStatus NOT IN ('PENDING_DELETE', 'DELETED') ORDER BY id")
     suspend fun getGroup(gameId: Long, groupId: String): List<EventEntity>
+
+    @Transaction
+    suspend fun deleteAction(gameId: Long, eventId: Long) {
+        check(canRecord(gameId)) { "The game is closed or deleted." }
+        val event = getById(eventId) ?: return
+        require(event.gameId == gameId) { "Event belongs to another game" }
+        if (event.syncStatus in listOf("PENDING_DELETE", "DELETED")) return
+        val group = event.actionGroupId?.let { getGroup(gameId, it) } ?: listOf(event)
+        group.forEach { markPendingDelete(it.id) }
+        if (group.any { it.type in scoringTypes }) refreshGameScore(gameId)
+    }
 
     @Transaction
     suspend fun undoAction(gameId: Long): EventEntity? {

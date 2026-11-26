@@ -226,3 +226,23 @@ val MIGRATION_22_23 = object : Migration(22, 23) {
         db.execSQL("UPDATE games SET syncStatus = 'PENDING', localRevision = localRevision + 1 WHERE isDeleted = 0 AND syncStatus = 'SYNCED'")
     }
 }
+
+val MIGRATION_23_24 = object : Migration(23, 24) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE players ADD COLUMN seasonMemberships TEXT NOT NULL DEFAULT '{}'")
+        db.query("SELECT id FROM players").use { players ->
+            while (players.moveToNext()) {
+                val id = players.getLong(0)
+                val memberships = mutableMapOf("26/27" to "unreviewed")
+                db.query("SELECT DISTINCT g.season FROM roster r JOIN games g ON g.id=r.gameId WHERE r.playerId=? AND g.isDeleted=0", arrayOf<Any>(id)).use { seasons ->
+                    while (seasons.moveToNext()) {
+                        val season = seasons.getString(0)
+                        memberships[season] = if (season == "26/27") "review-active" else "active"
+                    }
+                }
+                db.execSQL("UPDATE players SET seasonMemberships=? WHERE id=?",
+                    arrayOf<Any>(com.google.gson.Gson().toJson(memberships), id))
+            }
+        }
+    }
+}

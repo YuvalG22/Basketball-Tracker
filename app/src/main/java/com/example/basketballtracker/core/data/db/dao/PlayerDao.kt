@@ -6,6 +6,17 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PlayerDao {
+    @Transaction
+    suspend fun saveSeasonTeam(season: String, selected: Set<Long>) {
+        currentPlayers().forEach { player ->
+            val memberships: Map<String, String> = com.google.gson.Gson().fromJson(player.seasonMemberships,
+                object : com.google.gson.reflect.TypeToken<Map<String, String>>() {}.type) ?: emptyMap<String, String>()
+            val status = if (player.id !in selected) "excluded"
+                else if (memberships[season] == "left") "left" else "active"
+            val updated = memberships + (season to status)
+            if (updated != memberships) updateMemberships(player.id, com.google.gson.Gson().toJson(updated))
+        }
+    }
     @Query("UPDATE players SET lastAttemptKey = :key WHERE id = :id")
     suspend fun markAttempt(id: Long, key: String)
     @Query("UPDATE players SET lastAttemptKey = NULL WHERE id = :id AND lastAttemptKey = :key")
@@ -57,6 +68,12 @@ interface PlayerDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(player: PlayerEntity): Long
+
+    @Query("UPDATE players SET seasonMemberships = :memberships, syncStatus = 'PENDING', localRevision = localRevision + 1, mutationKey = lower(hex(randomblob(16))) WHERE id = :id AND isDeleted = 0")
+    suspend fun updateMemberships(id: Long, memberships: String)
+
+    @Query("SELECT * FROM players WHERE isDeleted = 0")
+    suspend fun currentPlayers(): List<PlayerEntity>
 
     @Update
     suspend fun update(player: PlayerEntity)

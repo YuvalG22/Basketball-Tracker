@@ -209,7 +209,7 @@ class SyncManager(
             playerDao.upsertPlayersFromCloud(players.map { p ->
                 val old = playerDao.getLocalIdByRemoteId(p.id)?.let { playerDao.getPlayerById(it) }
                     ?: p.sync_key?.let { playerDao.getBySyncKey(it) }
-                PlayerEntity(id = old?.id ?: 0, name = p.name, number = p.number, remoteId = p.id,
+                PlayerEntity(seasonMemberships = p.season_memberships?.let { com.google.gson.Gson().toJson(it) } ?: old?.seasonMemberships ?: "{\"26/27\":\"unreviewed\"}", id = old?.id ?: 0, name = p.name, number = p.number, remoteId = p.id,
                     syncStatus = "SYNCED", syncKey = old?.syncKey ?: p.sync_key ?: java.util.UUID.randomUUID().toString(),
                     serverVersion = p.server_version, isDeleted = p.is_deleted)
             })

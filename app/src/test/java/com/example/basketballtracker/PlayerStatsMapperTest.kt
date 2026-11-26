@@ -42,6 +42,19 @@ class PlayerStatsMapperTest {
     }
 
     @Test
+    fun foulsDrawnRemainSeparateFromPersonalFoulsAndRespectTheQuarterFilter() {
+        val events = listOf(event("PF"), event("PF_DRAWN"), event("PF_DRAWN", period = 2),
+            event("PF_DRAWN", player = 2), event("PF_DRAWN").copy(syncStatus = "PENDING_DELETE"))
+        val all = buildPlayerGameStats(1, game, events)
+        assertEquals(1, all.pf)
+        assertEquals(2, all.foulsDrawn)
+        val second = buildPlayerGameStats(1, game, events, selectedPeriod = 2)
+        assertEquals(0, second.pf)
+        assertEquals(1, second.foulsDrawn)
+        assertEquals(0, all.points)
+    }
+
+    @Test
     fun emptyPlayerHasZeroStatsAndConfiguredPeriodLengthIsUsed() {
         assertEquals(0, buildPlayerGameStats(2, game, emptyList()).points)
         val shorterGame = game.copy(quarterLengthSec = 480)

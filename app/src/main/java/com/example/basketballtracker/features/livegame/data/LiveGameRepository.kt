@@ -24,6 +24,17 @@ class LiveGameRepository(
     suspend fun getDraft(gameId: Long) = eventDao.getDraft(gameId)
     suspend fun saveDraft(gameId: Long, payload: String) = eventDao.saveDraft(gameId, payload)
     suspend fun clearDraft(gameId: Long) = eventDao.clearDraft(gameId)
+    suspend fun getEventBySyncKey(syncKey: String) = eventDao.getBySyncKey(syncKey)
+
+    suspend fun recordEventWithDraft(event: EventEntity, payload: String) {
+        eventDao.recordEventWithDraft(event, payload)
+        onChanged()
+    }
+
+    suspend fun recordFollowUpAndClearDraft(followUp: EventEntity, sourceSyncKey: String, linkAction: Boolean = false) {
+        eventDao.recordFollowUpAndClearDraft(followUp, sourceSyncKey, linkAction)
+        onChanged()
+    }
 
     fun observeEventEntities(gameId: Long): Flow<List<EventEntity>> = eventDao.observeEvents(gameId)
 
@@ -80,6 +91,11 @@ class LiveGameRepository(
         onChanged()
     }
 
+    suspend fun deleteAction(gameId: Long, eventId: Long) {
+        eventDao.deleteAction(gameId, eventId)
+        onChanged()
+    }
+
     suspend fun undoLastReturning(gameId: Long): LiveEvent? {
         val result = eventDao.undoAction(gameId)?.toDomain()
         onChanged()
@@ -88,6 +104,7 @@ class LiveGameRepository(
 }
 
 internal fun EventEntity.toDomain() = LiveEvent(
+    syncStatus = syncStatus,
     id = id,
     actionGroupId = actionGroupId,
     sourceOrder = sourceOrder ?: id,

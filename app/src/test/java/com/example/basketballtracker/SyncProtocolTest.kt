@@ -21,7 +21,7 @@ class SyncProtocolTest {
     }
 
     @Test fun supportedBackendPasses() = runBlocking {
-        requireSupportedSyncProtocol { SyncCapabilities(2) }
+        requireSupportedSyncProtocol { SyncCapabilities(3) }
     }
 
     @Test fun missingRouteExplainsRequiredUpgradeAndReportsPathWithoutQuery() = runBlocking {

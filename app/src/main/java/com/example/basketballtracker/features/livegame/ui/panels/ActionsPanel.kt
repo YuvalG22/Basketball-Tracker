@@ -75,8 +75,9 @@ fun ActionsPanel(
     events: List<LiveEvent>,
     selectedId: Long?,
     onEvent: (EventType, ShotMeta?) -> Unit,
-    onUndo: () -> Unit,
-    modifier: Modifier
+    onDelete: (Long) -> Unit,
+    modifier: Modifier,
+    deletionEnabled: Boolean = true
 ) {
     var periodFilter by rememberSaveable { mutableStateOf(PeriodFilter.All) }
 
@@ -140,7 +141,8 @@ fun ActionsPanel(
                     events = events,
                     playersById = players,
                     isHomeGame = isHomeGame,
-                    onUndo = onUndo,
+                    onDelete = onDelete,
+                    deletionEnabled = deletionEnabled,
                 )
             }
         }
@@ -576,6 +578,10 @@ fun PlayerGameSummaryCard(
             StatColumn(
                 title = "PF",
                 value = pf.toString(),
+            )
+            StatColumn(
+                title = "FD",
+                value = (playerBox?.foulsDrawn ?: 0).toString(),
             )
             StatColumn(
                 title = "+/-",

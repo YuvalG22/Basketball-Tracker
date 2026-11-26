@@ -114,7 +114,7 @@ fun RowScope.ActionButton(
     val buttonColor = when (type) {
         EventType.FT_MADE, EventType.OPP_TWO_MADE, EventType.OPP_THREE_MADE, EventType.OPP_FT_MADE -> SportsColors.Accent.copy(alpha = 0.25f)
         EventType.FT_MISS, EventType.OPP_TWO_MISS, EventType.OPP_THREE_MISS, EventType.OPP_FT_MISS -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-        EventType.PF -> Color(0x66FF8C00)
+        EventType.PF, EventType.OPP_PF -> Color(0x66FF8C00)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val haptic = LocalHapticFeedback.current

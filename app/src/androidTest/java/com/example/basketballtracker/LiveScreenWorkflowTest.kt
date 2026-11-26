@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
@@ -36,23 +37,82 @@ class LiveScreenWorkflowTest {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val store = ViewModelStore()
         val players = (1..6).map { PlayerEntity(id = it.toLong(), name = "Player $it", number = it) }
-        runBlocking {
-            db.gameDao().insert(GameEntity(id = 1, opponentName = "Falcons", roundNumber = 1,
-                gameDateEpoch = 0, createdAt = 0, status = GameStatus.LIVE))
-            db.eventDao().insertAll((1..5).map { EventEntity(gameId = 1, playerId = it.toLong(), type = "SUB_IN",
-                period = 1, clockSecRemaining = 600, createdAt = it.toLong()) })
+        val gameId = runBlocking {
+            db.playerDao().insertAll(players)
+            GamesRepository(db.gameDao(), offline(), database = db).createGame(
+                "Falcons", true, 1, 0, 600, false, null, null,
+                players.map { it.id }, players.take(5).map { it.id })
         }
         lateinit var vm: LiveGameViewModel
         compose.runOnUiThread {
             vm = LiveGameViewModel(LiveGameRepository(db.eventDao(), db.gameDao(), db.playerDao(), offline()),
                 GamesRepository(db.gameDao(), offline()),
                 SyncManager(db.gameDao(), db.playerDao(), db.rosterDao(), db.eventDao(), db.playerSeasonStatsDao(),
-                    offline(), offline(), offline(), offline(), offline()), 1, players)
+                    offline(), offline(), offline(), offline(), offline()), gameId, players)
             store.put("live", vm)
         }
         try {
-            compose.setContent { BasketballTrackerTheme { Box(Modifier.width(width.dp)) { LiveRecordingContent(vm, {}) } } }
+            val restoration = StateRestorationTester(compose)
+            restoration.setContent { BasketballTrackerTheme { Box(Modifier.width(width.dp)) { LiveRecordingContent(vm, {}) } } }
             compose.waitUntil(5000) { vm.ui.value.events.size == 5 }
+            assertEquals(players.take(5).map { it.id }.toSet(), computeOnCourtIds(vm.ui.value.events))
+            assertFalse(vm.ui.value.clock.isRunning)
+            assertEquals(600, vm.ui.value.clock.secRemaining)
+            assertEquals(0, computeTeamScore(vm.ui.value.events))
+            compose.onNodeWithText("Substitute", ignoreCase = false).assertDoesNotExist()
+            compose.onNodeWithText("On Court").assertDoesNotExist()
+            // Opponent fouls can be recorded without selecting one of our players.
+            compose.runOnIdle { vm.toggleClock() }
+            compose.waitUntil(5000) { vm.ui.value.clock.isRunning }
+            compose.onNodeWithText("OPP PF").performScrollTo().performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 6 }
+            val foul = vm.ui.value.events.last()
+            assertEquals(EventType.OPP_PF, foul.type)
+            assertNull(foul.playerId)
+            assertFalse(vm.ui.value.clock.isRunning)
+            assertEquals(foul.clockSecRemaining, vm.ui.value.clock.secRemaining)
+            compose.waitUntil(5000) { runBlocking {
+                db.gameDao().getById(gameId)?.let {
+                    !it.isClockRunning && it.clockSecRemaining == foul.clockSecRemaining && it.lastClockStartedAt == null
+                } == true
+            } }
+            assertEquals(1, computeOpponentFoulsThisPeriod(vm.ui.value.events, gameId, 1))
+            assertEquals(0, computeOppScore(vm.ui.value.events))
+            compose.onNodeWithText("Who drew the foul?").assertIsDisplayed()
+            compose.onNodeWithText("#2 Player 2").performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingFoulDrawn.value == null && vm.ui.value.events.size == 7 }
+            val drawn = vm.ui.value.events.last()
+            assertEquals(EventType.PF_DRAWN, drawn.type)
+            assertEquals(2L, drawn.playerId)
+            assertEquals(foul.actionGroupId, drawn.actionGroupId)
+            assertEquals(foul.period, drawn.period)
+            assertEquals(foul.clockSecRemaining, drawn.clockSecRemaining)
+            assertEquals(1, computeBoxByPlayer(vm.ui.value.events, 600, 1, vm.ui.value.clock.secRemaining)[2L]?.foulsDrawn)
+            assertEquals(0, computeBoxByPlayer(vm.ui.value.events, 600, 1, vm.ui.value.clock.secRemaining)[2L]?.pf)
+            compose.runOnIdle { vm.undoLast() }
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
+            // Other actions leave the clock running; our fouls stop it too.
+            compose.runOnIdle { vm.selectPlayer(1); vm.toggleClock() }
+            compose.waitUntil(5000) { vm.ui.value.clock.isRunning }
+            compose.onNodeWithText("TOV").performScrollTo().performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 6 }
+            assertTrue(vm.ui.value.clock.isRunning)
+            compose.runOnIdle { vm.undoLast() }
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
+            compose.onNodeWithText("PF", substring = false).performScrollTo().performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 6 }
+            val teamFoul = vm.ui.value.events.last()
+            assertEquals(EventType.PF, teamFoul.type)
+            assertFalse(vm.ui.value.clock.isRunning)
+            assertEquals(teamFoul.clockSecRemaining, vm.ui.value.clock.secRemaining)
+            compose.waitUntil(5000) { runBlocking {
+                db.gameDao().getById(gameId)?.let {
+                    !it.isClockRunning && it.clockSecRemaining == teamFoul.clockSecRemaining && it.lastClockStartedAt == null
+                } == true
+            } }
+            compose.runOnIdle { vm.undoLast() }
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
+            assertFalse(vm.ui.value.clock.isRunning)
             if (width < 840) compose.onNodeWithText("Roster").assertExists()
             compose.runOnIdle { vm.selectPlayer(1); vm.addEvent(EventType.TWO_MADE, shotMeta = ShotMeta(7f, 3f, 3f)) }
             compose.waitUntil(5000) { vm.pendingMadeShot.value != null && !vm.saving.value }
@@ -65,14 +125,40 @@ class LiveScreenWorkflowTest {
             assertEquals(2, recorded.size)
             assertTrue(recorded.all { it.period == pending.period && it.clockSecRemaining == pending.clockSecRemaining })
             assertEquals(1, recorded.map { it.actionGroupId }.distinct().size)
-            compose.onNodeWithText(if (width < 840) "History" else "Play-by-Play").performClick()
-            compose.onNodeWithContentDescription("undo event").performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
+            compose.runOnIdle { vm.addEvent(EventType.OPP_PF) }
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 8 }
+            assertFalse(vm.ui.value.clock.isRunning)
+            val laterFoul = vm.ui.value.events.last().id
+            compose.onNodeWithText("Skip player").performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingFoulDrawn.value == null }
+            compose.onNodeWithText("Game Events").performClick()
+            compose.onNodeWithContentDescription("Delete event ${recorded.first().id}").performClick()
+            compose.onNodeWithText("These linked events will be deleted:").assertExists()
+            compose.onNodeWithText("Cancel", useUnmergedTree = true).performClick()
+            assertEquals(8, vm.ui.value.events.size)
+            compose.onNodeWithContentDescription("Delete event ${recorded.first().id}").performClick()
+            restoration.emulateSavedInstanceStateRestore()
+            compose.onNodeWithText("Delete event?").assertExists()
+            runBlocking { db.openHelper.writableDatabase.execSQL("""CREATE TRIGGER fail_ui_delete BEFORE UPDATE ON events
+                WHEN NEW.type = 'AST' AND NEW.syncStatus = 'PENDING_DELETE'
+                BEGIN SELECT RAISE(ABORT, 'Injected failure'); END""") }
+            compose.onNodeWithText("Delete", useUnmergedTree = true).performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.error.value != null }
+            compose.onNodeWithText("Delete event?").assertExists()
+            assertEquals(8, vm.ui.value.events.size)
+            runBlocking { db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_ui_delete") }
+            compose.onNodeWithText("Delete", useUnmergedTree = true).performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 6 }
+            assertTrue(vm.ui.value.events.any { it.id == laterFoul })
             assertEquals(0, computeTeamScore(vm.ui.value.events))
+            compose.runOnIdle { vm.deleteAction(laterFoul) }
+            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
             compose.runOnIdle { vm.substitute(1, 6) }
             compose.waitUntil(5000) { !vm.saving.value && 6L in computeOnCourtIds(vm.ui.value.events) }
             assertFalse(1L in computeOnCourtIds(vm.ui.value.events))
-            compose.onNodeWithContentDescription("undo event").performClick()
+            val swap = vm.ui.value.events.last()
+            compose.onNodeWithContentDescription("Delete event ${swap.id}").performClick()
+            compose.onNodeWithText("Delete", useUnmergedTree = true).performClick()
             compose.waitUntil(5000) { !vm.saving.value && 1L in computeOnCourtIds(vm.ui.value.events) }
             assertFalse(6L in computeOnCourtIds(vm.ui.value.events))
         } finally { compose.runOnUiThread { store.clear() }; db.close() }

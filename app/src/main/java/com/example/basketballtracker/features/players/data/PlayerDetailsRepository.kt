@@ -109,7 +109,8 @@ data class PlayerGameStats(
     val ftMade: Int,
     val ftMiss: Int,
     val shots: List<EventEntity>,
-    val events: List<EventEntity>
+    val events: List<EventEntity>,
+    val foulsDrawn: Int = 0
 ) {
     val twoAttempts: Int
         get() = twoMade + twoMiss

@@ -54,6 +54,8 @@ class PlusMinusCalculationTest {
             EventType.OPP_FT_MISS, EventType.OPP_TWO_MISS, EventType.OPP_THREE_MISS,
             EventType.REB_OFF, EventType.REB_DEF, EventType.AST, EventType.STL,
             EventType.TOV, EventType.BLK, EventType.PF, EventType.OPP_PF,
+            EventType.OPP_REB_O, EventType.OPP_REB_D,
+            EventType.PF_DRAWN,
             EventType.PERIOD_START, EventType.PERIOD_END)
         ignored.forEach { type ->
             assertPlayer(0, listOf(starter(), event(10, type, player = 1)))

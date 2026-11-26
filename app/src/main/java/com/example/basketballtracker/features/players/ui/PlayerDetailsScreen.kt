@@ -536,6 +536,7 @@ fun SheetStatsRows(stats: PlayerGameStats) {
         ))
         StatPairs(listOf(
             "Minutes" to formatMinutes(stats.secondsPlayed), "Fouls" to stats.pf.toString(),
+            "Fouls drawn" to stats.foulsDrawn.toString(),
             "Off. rebounds" to stats.rebOff.toString(), "Def. rebounds" to stats.rebDef.toString(),
             "Steals" to stats.steals.toString(), "Blocks" to stats.blocks.toString(),
             "Turnovers" to stats.turnovers.toString()
