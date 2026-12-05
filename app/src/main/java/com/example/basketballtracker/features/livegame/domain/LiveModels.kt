@@ -12,6 +12,8 @@ enum class EventType {
     THREE_MADE, THREE_MISS,
     REB_OFF, REB_DEF,
     AST, STL, TOV, BLK, PF, PF_DRAWN,
+    TECH_PLAYER, TECH_BENCH, TECH_COACH,
+    OPP_TECH_PLAYER, OPP_TECH_BENCH, OPP_TECH_COACH,
     SUB_IN, SUB_OUT,
 
     //opponent events
@@ -24,6 +26,8 @@ enum class EventType {
     OPP_PF,
     OPP_REB_O,
     OPP_REB_D,
+    OPP_BLK,
+    OPP_TOV, OPP_STL, OPP_AST,
 
     PERIOD_START,
     PERIOD_END;
@@ -35,12 +39,15 @@ enum class EventType {
         OPP_FT_MISS,
         OPP_TWO_MISS,
         OPP_THREE_MISS,
+        OPP_TECH_PLAYER, OPP_TECH_BENCH, OPP_TECH_COACH,
         OPP_PF,
         OPP_REB_O,
-        OPP_REB_D -> true
+        OPP_REB_D, OPP_BLK, OPP_TOV, OPP_STL, OPP_AST -> true
 
         else -> false
     }
+
+    fun isPersonalFoul(): Boolean = this == PF || this == TECH_PLAYER
 
     fun isScoreEvent(): Boolean = when (this) {
         TWO_MADE, THREE_MADE, FT_MADE, OPP_TWO_MADE, OPP_THREE_MADE, OPP_FT_MADE, PERIOD_START, PERIOD_END -> true
@@ -53,7 +60,7 @@ enum class EventType {
     }
 
     fun promptsRebound(): Boolean = when (this) {
-        TWO_MISS, THREE_MISS, OPP_TWO_MISS, OPP_THREE_MISS -> true
+        TWO_MISS, THREE_MISS, OPP_TWO_MISS, OPP_THREE_MISS, BLK, OPP_BLK -> true
         else -> false
     }
 
@@ -127,7 +134,8 @@ data class LiveEvent(
     val shotZone: String? = null,
     val sourceOrder: Long = id,
     val orderKey: String = id.toString().padStart(20, '0'),
-    val syncStatus: String = "PENDING"
+    val syncStatus: String = "PENDING",
+    val turnoverCause: String? = null
 )
 
 /** Presentation scores follow the surviving timeline, without rewriting cloud event snapshots. */
@@ -164,7 +172,11 @@ data class PlayerBox(
     var blk: Int = 0,
     var pf: Int = 0,
     var foulsDrawn: Int = 0,
+    var shotsRejected: Int = 0,
 ) {
+    val pir get() = calculatePir(pts, rebTotal, ast, stl, blk, foulsDrawn,
+        fga - fgm, fta - ftm, tov, shotsRejected, pf)
+
     val fgm get() = twom + threem
     val fga get() = twoa + threea
     val rebTotal get() = rebOff + rebDef
@@ -215,7 +227,7 @@ fun computeBoxByPlayer(
 
     val boxMap = mutableMapOf<Long, PlayerBox>()
 
-    for (e in events) {
+    for (e in events.filter { it.syncStatus !in setOf("PENDING_DELETE", "DELETED") }) {
         val pid = e.playerId ?: continue
 
         val box = boxMap.getOrPut(pid) {
@@ -251,11 +263,14 @@ fun computeBoxByPlayer(
             EventType.TOV -> box.tov++
             EventType.STL -> box.stl++
             EventType.BLK -> box.blk++
-            EventType.PF -> box.pf++
+            EventType.PF, EventType.TECH_PLAYER -> box.pf++
             EventType.PF_DRAWN -> box.foulsDrawn++
 
             else -> Unit
         }
+    }
+    shotsRejectedByPlayer(events).forEach { (id, count) ->
+        boxMap.getOrPut(id) { PlayerBox(playerId = id) }.shotsRejected = count
     }
     return boxMap
 }
@@ -410,7 +425,7 @@ fun computeTeamFoulsThisPeriod(
 ): Int {
     return events.count {
         it.gameId == gameId &&
-                it.type == EventType.PF &&
+                it.type.isPersonalFoul() &&
                 it.period == period
     }
 }
@@ -422,7 +437,7 @@ fun computeOpponentFoulsThisPeriod(
 ): Int {
     return events.count {
         it.gameId == gameId &&
-                it.type == EventType.OPP_PF &&
+                it.type in setOf(EventType.OPP_PF, EventType.OPP_TECH_PLAYER) &&
                 it.period == period
     }
 }
@@ -437,10 +452,13 @@ fun formatEvent(t: EventType) = when (t) {
     EventType.THREE_MISS -> "3PT ✗"
     EventType.REB_OFF -> "REB O"
     EventType.REB_DEF -> "REB D"
-    EventType.AST -> "AST"
-    EventType.STL -> "STL"
-    EventType.TOV -> "TOV"
-    EventType.BLK -> "BLK"
+    EventType.AST, EventType.OPP_AST -> "AST"
+    EventType.STL, EventType.OPP_STL -> "STL"
+    EventType.TOV, EventType.OPP_TOV -> "TOV"
+    EventType.BLK, EventType.OPP_BLK -> "BLK"
+    EventType.TECH_PLAYER, EventType.OPP_TECH_PLAYER -> "Technical foul (player)"
+    EventType.TECH_BENCH, EventType.OPP_TECH_BENCH -> "Technical foul (bench)"
+    EventType.TECH_COACH, EventType.OPP_TECH_COACH -> "Technical foul (coach)"
     EventType.PF -> "PF"
     EventType.PF_DRAWN -> "Foul drawn"
     EventType.SUB_IN -> "IN"
@@ -467,10 +485,13 @@ fun formatEventPBP(t: EventType) = when (t) {
     EventType.THREE_MISS -> "3PT ✗"
     EventType.REB_OFF -> "REB O"
     EventType.REB_DEF -> "REB D"
-    EventType.AST -> "AST"
-    EventType.STL -> "STL"
-    EventType.TOV -> "TOV"
-    EventType.BLK -> "BLK"
+    EventType.AST, EventType.OPP_AST -> "AST"
+    EventType.STL, EventType.OPP_STL -> "STL"
+    EventType.TOV, EventType.OPP_TOV -> "TOV"
+    EventType.BLK, EventType.OPP_BLK -> "BLK"
+    EventType.TECH_PLAYER, EventType.OPP_TECH_PLAYER -> "Technical foul (player)"
+    EventType.TECH_BENCH, EventType.OPP_TECH_BENCH -> "Technical foul (bench)"
+    EventType.TECH_COACH, EventType.OPP_TECH_COACH -> "Technical foul (coach)"
     EventType.PF -> "PF"
     EventType.PF_DRAWN -> "Foul drawn"
     EventType.SUB_IN -> "IN"

@@ -30,13 +30,13 @@ class SyncReliabilityTest {
         },
         stats: StatsApi = fake { name, _ ->
             when(name) {
-                "capabilities" -> SyncCapabilities(2)
+                "capabilities" -> SyncCapabilities(3)
                 "snapshot" -> SyncSnapshot(emptyList(), emptyList(), emptyList(), emptyList())
                 else -> error(name)
             }
         }) = SyncManager(db.gameDao(), db.playerDao(), db.rosterDao(), db.eventDao(), db.playerSeasonStatsDao(),
             games, fake<PlayerApi> { _, _ -> error("Unexpected player call") },
-            fake<RosterApi> { _, _ -> error("Unexpected roster call") }, events, stats, db)
+            fake<RosterApi> { _, _ -> error("Unexpected roster call") }, events, stats, db, kotlinx.coroutines.sync.Mutex())
 
     private suspend fun seed(db: AppDatabase, status: String = "SYNCED"): Long = db.gameDao().insert(
         GameEntity(opponentName = "Test", roundNumber = 1, gameDateEpoch = 1, createdAt = 1,
@@ -170,6 +170,50 @@ class SyncReliabilityTest {
             assertTrue(deleted)
             assertTrue(db.eventDao().getEvents(id).isEmpty())
             assertTrue(db.eventDao().getPendingDeleteEvents().isEmpty())
+        } finally { db.close() }
+    }
+
+    @Test fun editedActionRetainsOldCloudRowsUntilReplacementUploadSucceeds() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val id = seed(db)
+            // Legacy cloud events may have no action group until their first edit.
+            db.eventDao().insert(EventEntity(gameId = id, playerId = null, type = "OPP_TWO_MADE",
+                period = 1, clockSecRemaining = 500, createdAt = 1))
+            val original = db.eventDao().getEvents(id).single()
+            db.eventDao().markSynced(original.id, "old")
+            db.eventDao().editAction(id, listOf(db.eventDao().getById(original.id)!!.copy(type = "OPP_THREE_MADE")))
+            var offline = true
+            var deleted = false
+            val api = fake<EventApi> { name, args -> when (name) {
+                "acknowledgements" -> emptyList<EventAcknowledgement>()
+                "uploadEvents" -> {
+                    @Suppress("UNCHECKED_CAST") val batch = args[0] as List<EventUploadDto>
+                    assertEquals(original.id, batch.single().localId)
+                    assertEquals("OPP_THREE_MADE", batch.single().type)
+                    if (offline) throw IOException("Offline")
+                    listOf(EventUploadResponse("replacement"))
+                }
+                "deleteEvents" -> {
+                    @Suppress("UNCHECKED_CAST") val batch = args[0] as List<EventDeleteDto>
+                    assertEquals(listOf(original.syncKey), batch.map { it.syncKey })
+                    deleted = true
+                    EventDeleteResponse(true)
+                }
+                else -> error(name)
+            } }
+            val sync = manager(db, api)
+            try { sync.syncPending(); fail() } catch (_: SyncFailure) { }
+            assertFalse(deleted)
+            assertEquals(1, db.eventDao().getPendingDeleteEvents().size)
+            assertEquals(1, db.eventDao().getPendingEvents().size)
+            offline = false
+            sync.syncPending()
+            assertTrue(deleted)
+            assertTrue(db.eventDao().getPendingEvents().isEmpty())
+            assertTrue(db.eventDao().getPendingDeleteEvents().isEmpty())
+            assertEquals("OPP_THREE_MADE", db.eventDao().getEvents(id).single().type)
+            assertEquals(3, db.gameDao().getById(id)!!.opponentScore)
         } finally { db.close() }
     }
 

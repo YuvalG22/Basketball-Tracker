@@ -36,7 +36,8 @@ fun AssistPickerDialog(
     onAssistSelected: (Long) -> Unit,
     onDismiss: () -> Unit,
     saving: Boolean = false,
-    error: String? = null
+    error: String? = null,
+    onOpponentAssist: ((Boolean) -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = {},
@@ -49,12 +50,12 @@ fun AssistPickerDialog(
         title = {
             Column {
                 Text(
-                    text = "Assist?",
+                    text = if (onOpponentAssist != null) "Assisted?" else "Assist?",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Who passed the ball?",
+                    text = if (onOpponentAssist != null) "Opponent made shot" else "Who passed the ball?",
                     fontSize = 16.sp,
                     color = SportsColors.Muted
                 )
@@ -65,10 +66,15 @@ fun AssistPickerDialog(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                players.forEach { player ->
-                    PlayerChoiceButton(player, onClick = { onAssistSelected(player.id) }, enabled = !saving, separator = "  ")
+                if (onOpponentAssist != null) {
+                    PickerActionButton("Yes", onClick = { onOpponentAssist(true) }, enabled = !saving)
+                    PickerActionButton("No", onClick = { onOpponentAssist(false) }, enabled = !saving)
+                } else {
+                    players.forEach { player ->
+                        PlayerChoiceButton(player, onClick = { onAssistSelected(player.id) }, enabled = !saving, separator = "  ")
+                    }
+                    PickerActionButton("No assist", onClick = onNoAssist, enabled = !saving)
                 }
-                PickerActionButton("No assist", onClick = onNoAssist, enabled = !saving)
             }
         },
         confirmButton = { SavingIndicator(saving) },

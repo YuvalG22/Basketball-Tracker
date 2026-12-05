@@ -30,4 +30,5 @@ data class EventEntity(
     @ColumnInfo(defaultValue = "''") val syncKey: String = java.util.UUID.randomUUID().toString(),
     @ColumnInfo(defaultValue = "0") val localRevision: Long = 0,
     @ColumnInfo(defaultValue = "0") val serverVersion: Long = 0,
+    val turnoverCause: String? = null,
 )

@@ -5,6 +5,7 @@ internal fun sortBoxScoreRows(rows: List<GameSummaryPlayerRowUi>, column: String
     fun value(row: GameSummaryPlayerRowUi): Int = with(row) {
         when (column) {
             "MIN" -> min.split(':').let { (it.firstOrNull()?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+            "PIR" -> pir
             "PTS" -> pts
             "REB" -> reb
             "AST" -> ast

@@ -1,0 +1,1289 @@
+{
+  "gameId": 36,
+  "remoteId": "d05fa914-7ef9-4783-92cc-5b50bf9d441a",
+  "name": "Simulation - Coastal Wolves",
+  "score": "71-82",
+  "status": "FINISHED",
+  "syncStatus": "SYNCED",
+  "eventTypesCovered": 32,
+  "seed": 2026120203,
+  "mode": "varied",
+  "durationSeconds": 449,
+  "eventCount": 460,
+  "playerSeconds": 12000,
+  "shots": [
+    {
+      "type": "TWO_MISS",
+      "playerId": 11,
+      "x": 7.027074,
+      "y": 2.8780544,
+      "period": 1,
+      "clock": 586
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 17,
+      "x": 8.044048,
+      "y": 1.3306391,
+      "period": 1,
+      "clock": 578
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 3.2015667,
+      "y": 5.229679,
+      "period": 1,
+      "clock": 569
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 12.32746,
+      "y": 3.908245,
+      "period": 1,
+      "clock": 563
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 10,
+      "x": 3.988884,
+      "y": 3.9480343,
+      "period": 1,
+      "clock": 554
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 12.23022,
+      "y": 7.0792465,
+      "period": 1,
+      "clock": 543
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 11,
+      "x": 8.670649,
+      "y": 1.3612866,
+      "period": 1,
+      "clock": 520
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 0.6256649,
+      "y": 1.9358597,
+      "period": 1,
+      "clock": 508
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 13,
+      "x": 13.347614,
+      "y": 5.892703,
+      "period": 1,
+      "clock": 489
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 7.859541,
+      "y": 1.703125,
+      "period": 1,
+      "clock": 468
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 13,
+      "x": 0.595973,
+      "y": 2.1353683,
+      "period": 1,
+      "clock": 453
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 11.194876,
+      "y": 9.005672,
+      "period": 1,
+      "clock": 442
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 10,
+      "x": 7.7716923,
+      "y": 2.9113822,
+      "period": 1,
+      "clock": 421
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 11.199178,
+      "y": 4.0682144,
+      "period": 1,
+      "clock": 407
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 7.703021,
+      "y": 1.7234459,
+      "period": 1,
+      "clock": 380
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 17,
+      "x": 6.147336,
+      "y": 3.4534366,
+      "period": 1,
+      "clock": 371
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 5.8328624,
+      "y": 4.890959,
+      "period": 1,
+      "clock": 362
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 5,
+      "x": 8.608564,
+      "y": 3.5791223,
+      "period": 1,
+      "clock": 343
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 7.469083,
+      "y": 2.933094,
+      "period": 1,
+      "clock": 322
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 17,
+      "x": 4.181059,
+      "y": 5.1103306,
+      "period": 1,
+      "clock": 314
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 2.544735,
+      "y": 2.9647598,
+      "period": 1,
+      "clock": 292
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 11,
+      "x": 11.13248,
+      "y": 2.4330952,
+      "period": 1,
+      "clock": 279
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 6.9757314,
+      "y": 2.0738869,
+      "period": 1,
+      "clock": 270
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 13,
+      "x": 8.501828,
+      "y": 1.7897689,
+      "period": 1,
+      "clock": 258
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 13,
+      "x": 0.23493576,
+      "y": 1.0926073,
+      "period": 1,
+      "clock": 231
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 6.946601,
+      "y": 7.353037,
+      "period": 1,
+      "clock": 209
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 13,
+      "x": 3.8291435,
+      "y": 5.381649,
+      "period": 1,
+      "clock": 194
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 8.876267,
+      "y": 4.2447853,
+      "period": 1,
+      "clock": 176
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 5,
+      "x": 7.37874,
+      "y": 1.460148,
+      "period": 1,
+      "clock": 158
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 12.742084,
+      "y": 3.0748005,
+      "period": 1,
+      "clock": 137
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 11,
+      "x": 8.366336,
+      "y": 8.712559,
+      "period": 1,
+      "clock": 129
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 10,
+      "x": 8.602248,
+      "y": 1.5385638,
+      "period": 1,
+      "clock": 101
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 1,
+      "x": 7.0653677,
+      "y": 1.3092171,
+      "period": 1,
+      "clock": 95
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 11.865857,
+      "y": 4.455971,
+      "period": 1,
+      "clock": 81
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 10,
+      "x": 8.055519,
+      "y": 1.7670794,
+      "period": 1,
+      "clock": 68
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 6.9966965,
+      "y": 8.915787,
+      "period": 1,
+      "clock": 14
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 11.750208,
+      "y": 7.9365425,
+      "period": 1,
+      "clock": 10
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 0.38025683,
+      "y": 0.83965683,
+      "period": 2,
+      "clock": 573
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 9,
+      "x": 9.178316,
+      "y": 3.9029465,
+      "period": 2,
+      "clock": 557
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 7.725045,
+      "y": 4.1260586,
+      "period": 2,
+      "clock": 541
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 6.5912776,
+      "y": 9.655981,
+      "period": 2,
+      "clock": 517
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 14.705993,
+      "y": 2.3875713,
+      "period": 2,
+      "clock": 466
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 17,
+      "x": 12.037629,
+      "y": 5.187895,
+      "period": 2,
+      "clock": 420
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 17,
+      "x": 8.108046,
+      "y": 1.1929854,
+      "period": 2,
+      "clock": 417
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 0.6406873,
+      "y": 2.3211231,
+      "period": 2,
+      "clock": 410
+    },
+    {
+      "type": "THREE_MADE",
+      "playerId": 17,
+      "x": 0.45750904,
+      "y": 2.3529754,
+      "period": 2,
+      "clock": 395
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 10.561731,
+      "y": 3.057909,
+      "period": 2,
+      "clock": 385
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 14.398645,
+      "y": 1.899498,
+      "period": 2,
+      "clock": 379
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 1,
+      "x": 4.267557,
+      "y": 3.2699468,
+      "period": 2,
+      "clock": 374
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 8.603703,
+      "y": 1.9073715,
+      "period": 2,
+      "clock": 357
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 9,
+      "x": 13.241086,
+      "y": 6.498608,
+      "period": 2,
+      "clock": 338
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 17,
+      "x": 8.6859,
+      "y": 4.5108256,
+      "period": 2,
+      "clock": 312
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 13.346409,
+      "y": 7.353121,
+      "period": 2,
+      "clock": 301
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 9,
+      "x": 7.7378864,
+      "y": 1.3970661,
+      "period": 2,
+      "clock": 290
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 2.27992,
+      "y": 6.5219193,
+      "period": 2,
+      "clock": 281
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 12,
+      "x": 7.0465636,
+      "y": 1.828312,
+      "period": 2,
+      "clock": 264
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 9,
+      "x": 6.361515,
+      "y": 1.8648603,
+      "period": 2,
+      "clock": 261
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 7.6387963,
+      "y": 2.7369728,
+      "period": 2,
+      "clock": 243
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 12,
+      "x": 4.5348024,
+      "y": 7.9965296,
+      "period": 2,
+      "clock": 236
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 9,
+      "x": 11.004571,
+      "y": 2.2942777,
+      "period": 2,
+      "clock": 234
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 7.040642,
+      "y": 2.5872478,
+      "period": 2,
+      "clock": 225
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 11.211436,
+      "y": 7.6523647,
+      "period": 2,
+      "clock": 219
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 17,
+      "x": 8.458527,
+      "y": 2.743268,
+      "period": 2,
+      "clock": 207
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 0.2914935,
+      "y": 1.5747395,
+      "period": 2,
+      "clock": 188
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 1,
+      "x": 10.039415,
+      "y": 5.7710686,
+      "period": 2,
+      "clock": 178
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 7.85416,
+      "y": 3.689577,
+      "period": 2,
+      "clock": 167
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 11,
+      "x": 6.1393995,
+      "y": 4.510929,
+      "period": 2,
+      "clock": 157
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 13.022337,
+      "y": 7.0969696,
+      "period": 2,
+      "clock": 142
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 12.7046,
+      "y": 7.2504787,
+      "period": 2,
+      "clock": 120
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 11.921106,
+      "y": 7.723612,
+      "period": 2,
+      "clock": 89
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 8.020633,
+      "y": 2.582405,
+      "period": 2,
+      "clock": 45
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 16,
+      "x": 9.379987,
+      "y": 3.1093335,
+      "period": 2,
+      "clock": 32
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 6.692611,
+      "y": 9.797976,
+      "period": 2,
+      "clock": 14
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 3.332239,
+      "y": 3.6931515,
+      "period": 2,
+      "clock": 8
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 10,
+      "x": 14.723529,
+      "y": 2.2578125,
+      "period": 3,
+      "clock": 585
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 10,
+      "x": 5.707925,
+      "y": 8.687479,
+      "period": 3,
+      "clock": 579
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 10,
+      "x": 6.5056515,
+      "y": 9.027697,
+      "period": 3,
+      "clock": 575
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 6.600212,
+      "y": 2.7309895,
+      "period": 3,
+      "clock": 572
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 10,
+      "x": 0.5688162,
+      "y": 1.8294339,
+      "period": 3,
+      "clock": 561
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 9.0569105,
+      "y": 8.5503235,
+      "period": 3,
+      "clock": 540
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 7.0310216,
+      "y": 2.3094444,
+      "period": 3,
+      "clock": 535
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 1,
+      "x": 6.6556053,
+      "y": 2.3458486,
+      "period": 3,
+      "clock": 522
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 2,
+      "x": 6.7493143,
+      "y": 1.8999336,
+      "period": 3,
+      "clock": 484
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 11.624855,
+      "y": 7.3201466,
+      "period": 3,
+      "clock": 476
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 10,
+      "x": 5.6778383,
+      "y": 4.7487326,
+      "period": 3,
+      "clock": 464
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 1.8147233,
+      "y": 6.055393,
+      "period": 3,
+      "clock": 415
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 10,
+      "x": 8.236307,
+      "y": 2.5216923,
+      "period": 3,
+      "clock": 397
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 2.5449011,
+      "y": 3.3494415,
+      "period": 3,
+      "clock": 382
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 10,
+      "x": 0.31856728,
+      "y": 1.7778633,
+      "period": 3,
+      "clock": 368
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 13.406042,
+      "y": 6.3788853,
+      "period": 3,
+      "clock": 355
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 3.6869597,
+      "y": 2.3253822,
+      "period": 3,
+      "clock": 325
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 9,
+      "x": 6.2394247,
+      "y": 3.580577,
+      "period": 3,
+      "clock": 305
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 2,
+      "x": 6.432513,
+      "y": 2.979305,
+      "period": 3,
+      "clock": 270
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 1.764503,
+      "y": 6.517557,
+      "period": 3,
+      "clock": 258
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 6.416992,
+      "y": 3.7225094,
+      "period": 3,
+      "clock": 252
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 1,
+      "x": 0.44583225,
+      "y": 1.6278465,
+      "period": 3,
+      "clock": 240
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 2,
+      "x": 6.948367,
+      "y": 1.6617354,
+      "period": 3,
+      "clock": 236
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 2.4883437,
+      "y": 3.8008842,
+      "period": 3,
+      "clock": 220
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 10,
+      "x": 6.705805,
+      "y": 4.3514795,
+      "period": 3,
+      "clock": 206
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 11.829039,
+      "y": 3.6865025,
+      "period": 3,
+      "clock": 188
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 2,
+      "x": 7.574053,
+      "y": 1.9628699,
+      "period": 3,
+      "clock": 177
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 14.507522,
+      "y": 1.6512432,
+      "period": 3,
+      "clock": 163
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 2,
+      "x": 2.332447,
+      "y": 3.03339,
+      "period": 3,
+      "clock": 152
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 1,
+      "x": 3.5122385,
+      "y": 3.814848,
+      "period": 3,
+      "clock": 150
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 16,
+      "x": 12.242935,
+      "y": 5.651388,
+      "period": 3,
+      "clock": 146
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 0.32750165,
+      "y": 2.2885857,
+      "period": 3,
+      "clock": 139
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 10,
+      "x": 4.3542423,
+      "y": 5.72328,
+      "period": 3,
+      "clock": 124
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 5.740276,
+      "y": 3.8540554,
+      "period": 3,
+      "clock": 109
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 2,
+      "x": 6.475565,
+      "y": 6.7074676,
+      "period": 3,
+      "clock": 99
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 12.865587,
+      "y": 7.2196007,
+      "period": 3,
+      "clock": 54
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 10,
+      "x": 2.8335686,
+      "y": 2.6743684,
+      "period": 3,
+      "clock": 37
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 3.997195,
+      "y": 8.378719,
+      "period": 3,
+      "clock": 23
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 1,
+      "x": 3.7822266,
+      "y": 5.7403593,
+      "period": 3,
+      "clock": 14
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 2.5009558,
+      "y": 6.9834805,
+      "period": 4,
+      "clock": 581
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 12,
+      "x": 5.8246965,
+      "y": 4.2285156,
+      "period": 4,
+      "clock": 541
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 12,
+      "x": 6.58949,
+      "y": 4.2324424,
+      "period": 4,
+      "clock": 509
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 8.610746,
+      "y": 2.705265,
+      "period": 4,
+      "clock": 497
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 11,
+      "x": 5.7885437,
+      "y": 4.0762343,
+      "period": 4,
+      "clock": 485
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 14.362242,
+      "y": 0.87256813,
+      "period": 4,
+      "clock": 469
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 10,
+      "x": 3.0197182,
+      "y": 3.6436586,
+      "period": 4,
+      "clock": 462
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 12,
+      "x": 7.3719664,
+      "y": 3.936482,
+      "period": 4,
+      "clock": 433
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 4.017163,
+      "y": 8.589262,
+      "period": 4,
+      "clock": 387
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 9,
+      "x": 10.523728,
+      "y": 3.146443,
+      "period": 4,
+      "clock": 379
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 9,
+      "x": 6.8763914,
+      "y": 3.685817,
+      "period": 4,
+      "clock": 351
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 14.596077,
+      "y": 2.1343498,
+      "period": 4,
+      "clock": 334
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 5,
+      "x": 8.047083,
+      "y": 5.677797,
+      "period": 4,
+      "clock": 316
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 7.8493605,
+      "y": 2.2417717,
+      "period": 4,
+      "clock": 310
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 9,
+      "x": 8.25802,
+      "y": 2.0618353,
+      "period": 4,
+      "clock": 294
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "x": 6.9793262,
+      "y": 3.3918304,
+      "period": 4,
+      "clock": 278
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 6.9747963,
+      "y": 9.290913,
+      "period": 4,
+      "clock": 250
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 11,
+      "x": 3.6840925,
+      "y": 2.2447848,
+      "period": 4,
+      "clock": 239
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 3.4912524,
+      "y": 8.250332,
+      "period": 4,
+      "clock": 227
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 10,
+      "x": 0.20432949,
+      "y": 2.178815,
+      "period": 4,
+      "clock": 193
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 8.609168,
+      "y": 7.296938,
+      "period": 4,
+      "clock": 178
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 10,
+      "x": 7.574053,
+      "y": 2.1383188,
+      "period": 4,
+      "clock": 160
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 7.4854345,
+      "y": 1.1165028,
+      "period": 4,
+      "clock": 140
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 11,
+      "x": 6.497943,
+      "y": 1.2359749,
+      "period": 4,
+      "clock": 132
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "x": 4.3300986,
+      "y": 8.274601,
+      "period": 4,
+      "clock": 112
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 10,
+      "x": 8.0858755,
+      "y": 3.3064535,
+      "period": 4,
+      "clock": 95
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "x": 8.2671,
+      "y": 2.937521,
+      "period": 4,
+      "clock": 81
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 12,
+      "x": 11.433573,
+      "y": 3.3275223,
+      "period": 4,
+      "clock": 66
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "x": 14.675117,
+      "y": 1.9811954,
+      "period": 4,
+      "clock": 48
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 1,
+      "x": 11.059632,
+      "y": 5.475399,
+      "period": 4,
+      "clock": 34
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 11,
+      "x": 4.3377037,
+      "y": 5.0965137,
+      "period": 4,
+      "clock": 14
+    }
+  ],
+  "players": [
+    {
+      "id": 13,
+      "name": "Guy Shturman",
+      "seconds": 1295,
+      "points": 2,
+      "rebounds": 4,
+      "assists": 2,
+      "turnovers": 0,
+      "steals": 1,
+      "blocks": 1,
+      "fouls": 1,
+      "plusMinus": -7
+    },
+    {
+      "id": 10,
+      "name": "Or Azulay",
+      "seconds": 1586,
+      "points": 14,
+      "rebounds": 4,
+      "assists": 2,
+      "turnovers": 0,
+      "steals": 0,
+      "blocks": 0,
+      "fouls": 1,
+      "plusMinus": -6
+    },
+    {
+      "id": 17,
+      "name": "Daniel Freund",
+      "seconds": 1401,
+      "points": 9,
+      "rebounds": 4,
+      "assists": 2,
+      "turnovers": 1,
+      "steals": 1,
+      "blocks": 0,
+      "fouls": 0,
+      "plusMinus": -6
+    },
+    {
+      "id": 11,
+      "name": "Noam Ofir",
+      "seconds": 1114,
+      "points": 7,
+      "rebounds": 4,
+      "assists": 3,
+      "turnovers": 1,
+      "steals": 0,
+      "blocks": 0,
+      "fouls": 2,
+      "plusMinus": -12
+    },
+    {
+      "id": 5,
+      "name": "Itay Cohen",
+      "seconds": 1094,
+      "points": 4,
+      "rebounds": 7,
+      "assists": 0,
+      "turnovers": 3,
+      "steals": 0,
+      "blocks": 0,
+      "fouls": 2,
+      "plusMinus": -10
+    },
+    {
+      "id": 12,
+      "name": "Adi Eckstein",
+      "seconds": 982,
+      "points": 6,
+      "rebounds": 1,
+      "assists": 0,
+      "turnovers": 0,
+      "steals": 1,
+      "blocks": 0,
+      "fouls": 1,
+      "plusMinus": 4
+    },
+    {
+      "id": 1,
+      "name": "Noam Groundland",
+      "seconds": 1345,
+      "points": 9,
+      "rebounds": 5,
+      "assists": 6,
+      "turnovers": 1,
+      "steals": 2,
+      "blocks": 1,
+      "fouls": 2,
+      "plusMinus": -6
+    },
+    {
+      "id": 2,
+      "name": "Ido David",
+      "seconds": 989,
+      "points": 10,
+      "rebounds": 3,
+      "assists": 2,
+      "turnovers": 3,
+      "steals": 2,
+      "blocks": 0,
+      "fouls": 1,
+      "plusMinus": 1
+    },
+    {
+      "id": 9,
+      "name": "Nir Englander",
+      "seconds": 1312,
+      "points": 6,
+      "rebounds": 11,
+      "assists": 5,
+      "turnovers": 1,
+      "steals": 0,
+      "blocks": 0,
+      "fouls": 1,
+      "plusMinus": -10
+    },
+    {
+      "id": 16,
+      "name": "Omri Katz",
+      "seconds": 882,
+      "points": 4,
+      "rebounds": 6,
+      "assists": 1,
+      "turnovers": 2,
+      "steals": 0,
+      "blocks": 0,
+      "fouls": 3,
+      "plusMinus": -3
+    }
+  ],
+  "eventCounts": {
+    "SUB_IN": 42,
+    "PERIOD_START": 4,
+    "TWO_MISS": 29,
+    "REB_OFF": 11,
+    "TWO_MADE": 31,
+    "AST": 23,
+    "OPP_TWO_MISS": 21,
+    "BLK": 2,
+    "OPP_REB_O": 7,
+    "REB_DEF": 38,
+    "OPP_THREE_MISS": 22,
+    "OPP_THREE_MADE": 13,
+    "OPP_PF": 10,
+    "PF_DRAWN": 10,
+    "THREE_MISS": 13,
+    "OPP_REB_D": 36,
+    "PF": 13,
+    "OPP_TWO_MADE": 14,
+    "FT_MISS": 9,
+    "OPP_FT_MISS": 5,
+    "OPP_FT_MADE": 15,
+    "SUB_OUT": 42,
+    "OPP_TOV": 10,
+    "STL": 7,
+    "TOV": 12,
+    "OPP_STL": 5,
+    "PERIOD_END": 4,
+    "THREE_MADE": 1,
+    "FT_MADE": 6,
+    "OPP_BLK": 3,
+    "OPP_TECH_BENCH": 1,
+    "TECH_PLAYER": 1
+  },
+  "quarterScores": [
+    {
+      "quarter": 1,
+      "team": 14,
+      "opponent": 16
+    },
+    {
+      "quarter": 2,
+      "team": 21,
+      "opponent": 25
+    },
+    {
+      "quarter": 3,
+      "team": 20,
+      "opponent": 19
+    },
+    {
+      "quarter": 4,
+      "team": 16,
+      "opponent": 22
+    }
+  ],
+  "cloudRestoreVerified": true,
+  "syncedUndoTombstones": 2,
+  "restoredPlayerStatsMatch": true
+}

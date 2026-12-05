@@ -1,0 +1,74 @@
+{
+  "gameId": 35,
+  "remoteId": "d8609c76-5443-400a-a02f-ec006f7a619e",
+  "name": "Simulation - Live Falcons",
+  "score": "51-35",
+  "status": "FINISHED",
+  "syncStatus": "SYNCED",
+  "eventTypesCovered": 36,
+  "eventCount": 212,
+  "playerSeconds": 12000,
+  "eventCounts": {
+    "SUB_IN": 24,
+    "PERIOD_START": 4,
+    "TWO_MADE": 8,
+    "AST": 12,
+    "OPP_THREE_MADE": 4,
+    "TWO_MISS": 4,
+    "REB_OFF": 4,
+    "THREE_MADE": 8,
+    "OPP_TWO_MISS": 4,
+    "OPP_REB_O": 4,
+    "OPP_TWO_MADE": 8,
+    "THREE_MISS": 4,
+    "OPP_BLK": 4,
+    "OPP_REB_D": 8,
+    "OPP_THREE_MISS": 4,
+    "BLK": 4,
+    "REB_DEF": 8,
+    "TOV": 4,
+    "OPP_STL": 4,
+    "OPP_TOV": 4,
+    "STL": 4,
+    "OPP_PF": 8,
+    "PF_DRAWN": 8,
+    "FT_MADE": 11,
+    "FT_MISS": 4,
+    "PF": 4,
+    "OPP_FT_MADE": 7,
+    "OPP_FT_MISS": 4,
+    "SUB_OUT": 24,
+    "TECH_PLAYER": 1,
+    "OPP_TECH_PLAYER": 1,
+    "PERIOD_END": 4,
+    "TECH_BENCH": 1,
+    "OPP_TECH_BENCH": 1,
+    "TECH_COACH": 1,
+    "OPP_TECH_COACH": 1
+  },
+  "quarterScores": [
+    {
+      "quarter": 1,
+      "team": 13,
+      "opponent": 9
+    },
+    {
+      "quarter": 2,
+      "team": 13,
+      "opponent": 9
+    },
+    {
+      "quarter": 3,
+      "team": 13,
+      "opponent": 9
+    },
+    {
+      "quarter": 4,
+      "team": 12,
+      "opponent": 8
+    }
+  ],
+  "cloudRestoreVerified": true,
+  "syncedUndoTombstones": 2,
+  "restoredPlayerStatsMatch": true
+}

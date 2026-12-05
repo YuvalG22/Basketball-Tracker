@@ -117,6 +117,7 @@ class GameSummaryViewModel(
                 fta = b?.fta ?: 0,
                 tov = b?.tov ?: 0,
                 pf = b?.pf ?: 0,
+                pir = b?.pir ?: 0,
                 plusMinus = pmById[player.id] ?: 0
             )
         }
@@ -158,7 +159,8 @@ private fun buildTeamTotals(
         threem = boxes.sumOf { it.threem },
         threea = boxes.sumOf { it.threea },
         ftm = boxes.sumOf { it.ftm },
-        fta = boxes.sumOf { it.fta }
+        fta = boxes.sumOf { it.fta },
+        pir = boxes.sumOf { it.pir }
     )
 }
 
@@ -260,7 +262,8 @@ data class GameSummaryPlayerRowUi(
     val tov: Int,
     val pf: Int,
     val plusMinus: Int,
-    val photoUri: String? = null
+    val photoUri: String? = null,
+    val pir: Int = 0
 )
 
 data class TeamTotals(
@@ -279,7 +282,8 @@ data class TeamTotals(
     val threem: Int,
     val threea: Int,
     val ftm: Int,
-    val fta: Int
+    val fta: Int,
+    val pir: Int = 0
 )
 
 data class QuarterScore(

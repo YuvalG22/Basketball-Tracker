@@ -91,6 +91,7 @@ data class EventRemoteDto(
     @SerializedName("assisted_by_player_remote_id")
     val assisted_by_player_remote_id: String?,
     val action_group_id: String? = null,
+    val turnover_cause: String? = null,
     val sync_key: String? = null,
     val server_version: Long = 0,
     val is_deleted: Boolean = false,)

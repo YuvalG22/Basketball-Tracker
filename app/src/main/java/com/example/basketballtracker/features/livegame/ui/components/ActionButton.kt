@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -22,10 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.basketballtracker.features.livegame.domain.EventType
 import com.example.basketballtracker.features.livegame.domain.ShotMeta
@@ -109,34 +110,41 @@ fun RowScope.ActionButton(
     label: String,
     type: EventType,
     onEvent: (EventType, ShotMeta?) -> Unit,
-    enabled: Boolean
+    enabled: Boolean,
+    compact: Boolean = false
 ) {
-    val buttonColor = when (type) {
-        EventType.FT_MADE, EventType.OPP_TWO_MADE, EventType.OPP_THREE_MADE, EventType.OPP_FT_MADE -> SportsColors.Accent.copy(alpha = 0.25f)
-        EventType.FT_MISS, EventType.OPP_TWO_MISS, EventType.OPP_THREE_MISS, EventType.OPP_FT_MISS -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-        EventType.PF, EventType.OPP_PF -> Color(0x66FF8C00)
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
+    ActionButton(label, onClick = { onEvent(type, null) }, enabled = enabled, compact = compact)
+}
+
+@Composable
+fun RowScope.ActionButton(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    compact: Boolean = false
+) {
     val haptic = LocalHapticFeedback.current
     Button(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onEvent(type, null)
+            onClick()
         },
         enabled = enabled,
+        contentPadding = if (compact) PaddingValues(horizontal = 4.dp) else ButtonDefaults.ContentPadding,
         modifier = Modifier
             .weight(1f)
-            .height(70.dp),
+            .height(if (compact) 56.dp else 70.dp),
         shape = RoundedCornerShape(4.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = buttonColor
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
     ) {
         Text(
             text = label,
             color = if (enabled) SportsColors.Text else SportsColors.Muted,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
         )
     }
 }

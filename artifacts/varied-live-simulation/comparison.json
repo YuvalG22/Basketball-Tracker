@@ -1,0 +1,52 @@
+﻿[
+    {
+        "team":  "Afeka",
+        "twoMade":  31,
+        "twoAttempts":  60,
+        "threeMade":  1,
+        "threeAttempts":  14,
+        "freeThrowsMade":  6,
+        "freeThrowAttempts":  15,
+        "offensiveRebounds":  11,
+        "defensiveRebounds":  38,
+        "turnovers":  12,
+        "blocks":  2,
+        "fouls":  14,
+        "fieldGoalAttempts":  74,
+        "distinctShotLocations":  74,
+        "sharedMakeMissLocations":  0,
+        "xRange":  [
+                       0.2,
+                       14.72
+                   ],
+        "yRange":  [
+                       1.09,
+                       9.03
+                   ]
+    },
+    {
+        "team":  "Coastal Wolves",
+        "twoMade":  14,
+        "twoAttempts":  35,
+        "threeMade":  13,
+        "threeAttempts":  35,
+        "freeThrowsMade":  15,
+        "freeThrowAttempts":  20,
+        "offensiveRebounds":  7,
+        "defensiveRebounds":  36,
+        "turnovers":  10,
+        "blocks":  3,
+        "fouls":  10,
+        "fieldGoalAttempts":  70,
+        "distinctShotLocations":  70,
+        "sharedMakeMissLocations":  0,
+        "xRange":  [
+                       0.29,
+                       14.71
+                   ],
+        "yRange":  [
+                       0.84,
+                       9.8
+                   ]
+    }
+]

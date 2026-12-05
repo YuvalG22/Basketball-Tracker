@@ -471,6 +471,14 @@ fun buildLeaderCategories(
 ): List<LeaderCategory> {
     return listOf(
         LeaderCategory(
+            title = "PIR",
+            subtitle = if (mode == StatsDisplayMode.PER_GAME) "PER GAME" else "TOTAL",
+            leaders = stats.top3By(
+                selector = { valueByMode(it.pir, it.gp, mode) },
+                value = { formatStat(it.pir, it.gp, mode) }
+            )
+        ),
+        LeaderCategory(
             title = "POINTS",
             subtitle = if (mode == StatsDisplayMode.PER_GAME) "PPG" else "TOTAL",
             leaders = stats.top3By(

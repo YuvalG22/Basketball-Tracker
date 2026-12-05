@@ -1,5 +1,7 @@
 package com.example.basketballtracker.features.stats.domain
 
+import com.example.basketballtracker.features.livegame.domain.calculatePir
+
 data class PlayerSeasonStats(
     val playerId: Long,
     val playerName: String,
@@ -24,5 +26,9 @@ data class PlayerSeasonStats(
     val ftm: Int,
     val fta: Int,
     val photoUri: String? = null,
-    val foulsDrawn: Int = 0
-)
+    val foulsDrawn: Int = 0,
+    val shotsRejected: Int = 0
+) {
+    val pir get() = calculatePir(pts, rebTotal, ast, stl, blk, foulsDrawn,
+        fga - fgm, fta - ftm, tov, shotsRejected, pf)
+}

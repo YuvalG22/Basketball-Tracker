@@ -23,4 +23,5 @@ data class EventUploadDto(
     val mutationKey: String? = null,
     val actionGroupId: String? = null,
     val expectedGameVersion: Long? = null,
+    val turnoverCause: String? = null,
 )

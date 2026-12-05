@@ -11,7 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 fun FoulDots(
     fouls: Int,
     maxFouls: Int = 5,
-    dotSize: Dp = 8.dp,
+    dotSize: Dp = 6.dp,
     spacing: Dp = 4.dp,
     activeColor: Color = SportsColors.Red,
     inactiveColor: Color = SportsColors.Muted.copy(alpha = 0.3f)
@@ -32,8 +32,8 @@ fun FoulDots(
         repeat(maxFouls) { index ->
             Box(
                 modifier = Modifier
-                    .size(height = 4.dp, width = 12.dp)
-                    .clip(RectangleShape)
+                    .size(dotSize)
+                    .clip(CircleShape)
                     .background(
                         if (index < displayFouls) activeColor else inactiveColor
                     )

@@ -22,7 +22,7 @@ import kotlinx.coroutines.sync.withLock
 
 data class PendingMadeShot(
     val type: EventType,
-    val playerId: Long,
+    val playerId: Long?,
     val shotMeta: ShotMeta?,
     val period: Int,
     val clockSecRemaining: Int,
@@ -32,7 +32,9 @@ data class PendingMadeShot(
 data class PendingRebound(
     val missSyncKey: String,
     val opponentMiss: Boolean,
-    val eligibleIds: Set<Long>
+    val eligibleIds: Set<Long>,
+    val blockAvailable: Boolean = false,
+    val choosingBlocker: Boolean = false
 )
 
 data class PendingFoulDrawn(
@@ -40,6 +42,22 @@ data class PendingFoulDrawn(
     val period: Int,
     val clockSecRemaining: Int,
     val eligibleIds: Set<Long>
+)
+
+enum class FoulStage { RECIPIENT, KIND, DRAWN, COUNT, SHOOTER, ATTEMPT }
+data class PendingFoulFlow(
+    val flowKind: String = "FOUL_V1",
+    val technical: Boolean = false,
+    val foulSyncKey: String,
+    val opponentFoul: Boolean,
+    val period: Int,
+    val clockSecRemaining: Int,
+    val stage: FoulStage = FoulStage.KIND,
+    val shooting: Boolean = false,
+    val drawnPlayerId: Long? = null,
+    val shooterId: Long? = null,
+    val attempts: Int = 0,
+    val completed: Int = 0
 )
 
 data class LiveUiState(
@@ -73,7 +91,12 @@ class LiveGameViewModel(
     val pendingRebound: StateFlow<PendingRebound?> = _pendingRebound.asStateFlow()
     private val _pendingFoulDrawn = MutableStateFlow<PendingFoulDrawn?>(null)
     val pendingFoulDrawn: StateFlow<PendingFoulDrawn?> = _pendingFoulDrawn.asStateFlow()
-    private fun hasPendingAction() = _pendingMadeShot.value != null || _pendingRebound.value != null || _pendingFoulDrawn.value != null
+    private val _pendingFoulFlow = MutableStateFlow<PendingFoulFlow?>(null)
+    val pendingFoulFlow = _pendingFoulFlow.asStateFlow()
+    private val _pendingTurnover = MutableStateFlow<PendingTurnover?>(null)
+    val pendingTurnover = _pendingTurnover.asStateFlow()
+
+    private fun hasPendingAction() = _pendingTurnover.value != null || _pendingFoulFlow.value != null || _pendingMadeShot.value != null || _pendingRebound.value != null || _pendingFoulDrawn.value != null
 
     private val recordingMutex = Mutex()
     private val _saving = MutableStateFlow(false)
@@ -194,7 +217,20 @@ class LiveGameViewModel(
             if (game.status != GameStatus.FINISHED) {
                 repo.getDraft(game.id)?.let { payload ->
                     val draft = JsonParser.parseString(payload).asJsonObject
-                    if (draft.has("foulSyncKey")) {
+                    if (draft.get("flowKind")?.asString == "TURNOVER_V1") {
+                        val turnover = Gson().fromJson(payload, PendingTurnover::class.java)
+                        if (turnover.opponentTurnover || _base.value.players.any { it.id == turnover.playerId })
+                            _pendingTurnover.value = turnover
+                        else repo.clearDraft(game.id)
+                    } else if (draft.has("flowKind")) {
+                        val flow = Gson().fromJson(payload, PendingFoulFlow::class.java)
+                        val foul = repo.getEventBySyncKey(flow.foulSyncKey)
+                        if (flow.flowKind == "FOUL_V1" && ((flow.technical && flow.stage == FoulStage.RECIPIENT) ||
+                            (foul != null && foul.gameId == game.id && foul.syncStatus !in listOf("PENDING_DELETE", "DELETED")))) {
+                            _pendingFoulFlow.value = flow
+                            _base.update { it.copy(clock = it.clock.copy(isRunning = false)) }
+                        } else repo.clearDraft(game.id)
+                    } else if (draft.has("foulSyncKey")) {
                         val foulDrawn = Gson().fromJson(payload, PendingFoulDrawn::class.java)
                         val foul = repo.getEventBySyncKey(foulDrawn.foulSyncKey)
                         if (foul != null && foul.gameId == game.id && foul.syncStatus !in listOf("PENDING_DELETE", "DELETED"))
@@ -203,9 +239,12 @@ class LiveGameViewModel(
                     } else if (draft.has("missSyncKey")) {
                         val rebound = Gson().fromJson(payload, PendingRebound::class.java)
                         val miss = repo.getEventBySyncKey(rebound.missSyncKey)
-                        if (miss != null && miss.syncStatus !in listOf("PENDING_DELETE", "DELETED"))
-                            _pendingRebound.value = rebound
-                        else repo.clearDraft(game.id)
+                        if (miss != null && miss.gameId == game.id && miss.syncStatus !in listOf("PENDING_DELETE", "DELETED")) {
+                            val restored = if (!draft.has("blockAvailable")) rebound.copy(
+                                blockAvailable = miss.type in setOf("TWO_MISS", "THREE_MISS", "OPP_TWO_MISS", "OPP_THREE_MISS")) else rebound
+                            if (restored != rebound) repo.saveDraft(game.id, Gson().toJson(restored))
+                            _pendingRebound.value = restored
+                        } else repo.clearDraft(game.id)
                     } else _pendingMadeShot.value = Gson().fromJson(payload, PendingMadeShot::class.java)
                 }
                 persistClock()
@@ -304,11 +343,16 @@ class LiveGameViewModel(
     }
 
     fun toggleClock() {
-        if (_base.value.isEnded || _saving.value || hasPendingAction()) return
+        setClockRunning(!_base.value.clock.isRunning)
+    }
+
+    fun setClockRunning(running: Boolean) {
+        if (_base.value.isEnded || _saving.value || hasPendingAction() ||
+            _base.value.clock.isRunning == running) return
         _base.update {
             it.copy(
                 clock = it.clock.copy(
-                    isRunning = !it.clock.isRunning
+                    isRunning = running
                 )
             )
         }
@@ -360,21 +404,30 @@ class LiveGameViewModel(
             return
         }
 
+        if (type == EventType.TOV || type == EventType.OPP_TOV) {
+            startTurnover(type.isOpponentEvent(), pid)
+            return
+        }
+        if (type == EventType.PF || type == EventType.OPP_PF) {
+            startFoul(type, pid)
+            return
+        }
         commit {
             val currentEvents = repo.getLiveEventsOnce(snap.gameId)
-            if (type.requiresPlayer() && pid != null && currentEvents.count { it.playerId == pid && it.type == EventType.PF } >= 5) return@commit
+            if (type.requiresPlayer() && pid != null && currentEvents.count { it.playerId == pid && it.type.isPersonalFoul() } >= 5) return@commit
             if ((type == EventType.PF || type == EventType.OPP_PF) && snap.clock.isRunning) {
                 _base.update { it.copy(clock = it.clock.copy(isRunning = false)) }
                 persistClock()
             }
-            if ((type == EventType.TWO_MADE || type == EventType.THREE_MADE) && pid != null) {
+            if (((type == EventType.TWO_MADE || type == EventType.THREE_MADE) && pid != null) ||
+                type == EventType.OPP_TWO_MADE || type == EventType.OPP_THREE_MADE) {
                 val draft = PendingMadeShot(
                     type = type,
                     playerId = pid,
                     shotMeta = shotMeta,
                     period = snap.clock.period,
                     clockSecRemaining = snap.clock.secRemaining,
-                    eligibleIds = computeOnCourtIds(currentEvents) - pid
+                    eligibleIds = if (pid == null) emptySet() else computeOnCourtIds(currentEvents) - pid
                 )
                 repo.saveDraft(snap.gameId, Gson().toJson(draft))
                 _pendingMadeShot.value = draft
@@ -394,21 +447,13 @@ class LiveGameViewModel(
 
             val shouldAttachScore = type.isScoreEvent() || type.isOpponentEvent()
 
-            if (type == EventType.OPP_PF) {
-                val foul = event(type, null, snap.clock.period, snap.clock.secRemaining).copy(
-                    teamScoreAtEvent = teamNow, opponentScoreAtEvent = oppNow)
-                val drawn = PendingFoulDrawn(foul.syncKey, foul.period, foul.clockSecRemaining, computeOnCourtIds(currentEvents))
-                repo.recordEventWithDraft(foul, Gson().toJson(drawn))
-                _pendingFoulDrawn.value = drawn
-                return@commit
-            }
-
             if (type.promptsRebound()) {
                 val miss = event(type, pid, snap.clock.period, snap.clock.secRemaining).copy(
                     teamScoreAtEvent = if (shouldAttachScore) teamAtEvent else null,
                     opponentScoreAtEvent = if (shouldAttachScore) oppAtEvent else null,
                     shotX = shotMeta?.x, shotY = shotMeta?.y, shotDistance = shotMeta?.distance)
-                val rebound = PendingRebound(miss.syncKey, type.isOpponentEvent(), computeOnCourtIds(currentEvents))
+                val rebound = PendingRebound(miss.syncKey, if (type == EventType.OPP_BLK) false else type.isOpponentEvent() || type == EventType.BLK,
+                    computeOnCourtIds(currentEvents), blockAvailable = type !in setOf(EventType.BLK, EventType.OPP_BLK))
                 repo.recordEventWithDraft(miss, Gson().toJson(rebound))
                 _pendingRebound.value = rebound
                 return@commit
@@ -428,21 +473,229 @@ class LiveGameViewModel(
         }
     }
 
-    fun confirmMadeShot(assistedByPlayerId: Long?) {
-        val pending = _pendingMadeShot.value ?: return
-        if (assistedByPlayerId != null && assistedByPlayerId !in pending.eligibleIds) return
+
+    private fun startTurnover(opponent: Boolean, playerId: Long?) {
+        val snap = _base.value
+        commit {
+            val events = repo.getLiveEventsOnce(snap.gameId)
+            if (!opponent) require(playerId != null && events.count { it.playerId == playerId && it.type.isPersonalFoul() } < 5)
+            val pending = PendingTurnover(opponent, playerId, snap.clock.period, snap.clock.secRemaining,
+                computeOnCourtIds(events))
+            repo.advancePendingAction(snap.gameId, null, emptyList(), Gson().toJson(pending))
+            _pendingTurnover.value = pending
+        }
+    }
+
+    fun chooseTurnoverCause(cause: TurnoverCause) {
+        val pending = _pendingTurnover.value ?: return
+        if (pending.choosingStealer) return
+        if (cause == TurnoverCause.STEAL && pending.opponentTurnover) {
+            updateTurnoverChoice(pending, pending.copy(choosingStealer = true))
+        } else finishTurnover(pending, cause, null)
+    }
+
+    fun confirmSteal(playerId: Long) {
+        val pending = _pendingTurnover.value ?: return
+        if (!pending.choosingStealer || !pending.opponentTurnover || playerId !in pending.eligibleIds) return
+        finishTurnover(pending, TurnoverCause.STEAL, playerId)
+    }
+
+    fun backToTurnoverCause() {
+        val pending = _pendingTurnover.value ?: return
+        if (pending.choosingStealer) updateTurnoverChoice(pending, pending.copy(choosingStealer = false))
+    }
+
+    fun cancelTurnover() {
+        val pending = _pendingTurnover.value ?: return
+        updateTurnoverChoice(pending, null)
+    }
+
+    private fun updateTurnoverChoice(pending: PendingTurnover, next: PendingTurnover?) {
+        commit {
+            val payload = checkNotNull(repo.getDraft(_base.value.gameId))
+            check(Gson().fromJson(payload, PendingTurnover::class.java) == pending)
+            repo.advancePendingAction(_base.value.gameId, payload, emptyList(), next?.let { Gson().toJson(it) })
+            _pendingTurnover.value = next
+        }
+    }
+
+    private fun finishTurnover(pending: PendingTurnover, cause: TurnoverCause, stealerId: Long?) {
+        commit {
+            val gameId = _base.value.gameId
+            val payload = checkNotNull(repo.getDraft(gameId))
+            check(Gson().fromJson(payload, PendingTurnover::class.java) == pending)
+            val events = repo.getLiveEventsOnce(gameId)
+            if (stealerId != null) require(stealerId in computeOnCourtIds(events))
+            val action = buildTurnoverAction(gameId, pending, cause, stealerId, System.currentTimeMillis(),
+                computeTeamScore(events), computeOppScore(events))
+            if (cause == TurnoverCause.OUT_OF_BOUNDS) {
+                _base.update { it.copy(clock = it.clock.copy(isRunning = false)) }
+                persistClock()
+            }
+            repo.advancePendingAction(gameId, payload, action, null)
+            _pendingTurnover.value = null
+        }
+    }
+
+    fun startTechnicalFoul(opponentFoul: Boolean) {
+        val snap = _base.value
+        if (snap.isEnded || _saving.value || hasPendingAction()) return
+        commit {
+            _base.update { it.copy(clock = it.clock.copy(isRunning = false)) }
+            gamesRepo.updateLiveState(snap.gameId, snap.clock.period, snap.clock.secRemaining, false, null)
+            val flow = PendingFoulFlow(technical = true, foulSyncKey = "", opponentFoul = opponentFoul,
+                period = snap.clock.period, clockSecRemaining = snap.clock.secRemaining, stage = FoulStage.RECIPIENT)
+            repo.advancePendingAction(snap.gameId, null, emptyList(), Gson().toJson(flow))
+            _pendingFoulFlow.value = flow
+        }
+    }
+
+    fun chooseTechnicalRecipient(recipient: String, playerId: Long? = null) {
+        val flow = _pendingFoulFlow.value ?: return
+        if (!flow.technical || flow.stage != FoulStage.RECIPIENT || recipient !in setOf("PLAYER", "BENCH", "COACH")) return
+        val type = EventType.valueOf((if (flow.opponentFoul) "OPP_" else "") + "TECH_" + recipient)
+        val foul = event(type, if (!flow.opponentFoul && recipient == "PLAYER") playerId else null,
+            flow.period, flow.clockSecRemaining)
+        advanceFoul(flow, flow.copy(foulSyncKey = foul.syncKey, stage = FoulStage.COUNT)) { events ->
+            if (!flow.opponentFoul && recipient == "PLAYER") require(playerId != null && _base.value.players.any { it.id == playerId })
+            listOf(foul.copy(teamScoreAtEvent = computeTeamScore(events), opponentScoreAtEvent = computeOppScore(events)))
+        }
+    }
+
+    private fun startFoul(type: EventType, playerId: Long?) {
+        val snap = _base.value
+        commit {
+            val events = repo.getLiveEventsOnce(snap.gameId)
+            if (type == EventType.PF) require(playerId != null && events.count {
+                it.playerId == playerId && it.type.isPersonalFoul() } < 5)
+            _base.update { it.copy(clock = it.clock.copy(isRunning = false)) }
+            gamesRepo.updateLiveState(snap.gameId, snap.clock.period, snap.clock.secRemaining, false, null)
+            val foul = event(type, playerId, snap.clock.period, snap.clock.secRemaining).copy(
+                teamScoreAtEvent = computeTeamScore(events), opponentScoreAtEvent = computeOppScore(events))
+            val flow = PendingFoulFlow(foulSyncKey = foul.syncKey, opponentFoul = type == EventType.OPP_PF,
+                period = foul.period, clockSecRemaining = foul.clockSecRemaining)
+            repo.advancePendingAction(snap.gameId, null, listOf(foul), Gson().toJson(flow))
+            _pendingFoulFlow.value = flow
+        }
+    }
+
+    private fun advanceFoul(flow: PendingFoulFlow, next: PendingFoulFlow?,
+        buildEvents: suspend (List<LiveEvent>) -> List<EventEntity> = { emptyList() }) {
+        if (_pendingFoulFlow.value != flow) return
         commit {
             val events = repo.getLiveEventsOnce(_base.value.gameId)
-            require(events.count { it.playerId == pending.playerId && it.type == EventType.PF } < 5)
+            val foul = repo.getEventBySyncKey(flow.foulSyncKey)
+            check((flow.technical && flow.stage == FoulStage.RECIPIENT) ||
+                (foul != null && foul.syncStatus !in listOf("PENDING_DELETE", "DELETED")))
+            repo.advancePendingAction(_base.value.gameId, Gson().toJson(flow), buildEvents(events), next?.let { Gson().toJson(it) })
+            _pendingFoulFlow.value = next
+        }
+    }
+
+    fun chooseFoulKind(shooting: Boolean) {
+        val flow = _pendingFoulFlow.value ?: return
+        if (flow.stage != FoulStage.KIND) return
+        advanceFoul(flow, flow.copy(shooting = shooting,
+            stage = if (flow.opponentFoul) FoulStage.DRAWN else FoulStage.COUNT))
+    }
+
+    fun chooseFoulDrawn(playerId: Long?) {
+        val flow = _pendingFoulFlow.value ?: return
+        if (flow.stage != FoulStage.DRAWN) return
+        advanceFoul(flow, flow.copy(drawnPlayerId = playerId, shooterId = playerId, stage = FoulStage.COUNT)) { events ->
+            if (playerId == null) emptyList() else {
+                require(playerId in computeOnCourtIds(events))
+                val foul = repo.getEventBySyncKey(flow.foulSyncKey)!!
+                listOf(event(EventType.PF_DRAWN, playerId, flow.period, flow.clockSecRemaining).copy(
+                    actionGroupId = foul.actionGroupId, teamScoreAtEvent = computeTeamScore(events),
+                    opponentScoreAtEvent = computeOppScore(events)))
+            }
+        }
+    }
+
+    fun chooseFreeThrowCount(count: Int) {
+        val flow = _pendingFoulFlow.value ?: return
+        if (flow.stage != FoulStage.COUNT || count !in (if (flow.technical) 0..1 else if (flow.shooting) 1..3 else 0..3)) return
+        advanceFoul(flow, if (count == 0) null else flow.copy(attempts = count,
+            stage = if (flow.opponentFoul && flow.shooterId == null) FoulStage.SHOOTER else FoulStage.ATTEMPT))
+    }
+
+    fun changeFreeThrowShooter() {
+        val flow = _pendingFoulFlow.value ?: return
+        if (!flow.opponentFoul || flow.stage != FoulStage.ATTEMPT || flow.completed != 0) return
+        advanceFoul(flow, flow.copy(stage = FoulStage.SHOOTER))
+    }
+
+    fun chooseFreeThrowShooter(playerId: Long) {
+        val flow = _pendingFoulFlow.value ?: return
+        if (flow.stage != FoulStage.SHOOTER) return
+        advanceFoul(flow, flow.copy(shooterId = playerId, stage = FoulStage.ATTEMPT)) { events ->
+            require(playerId in computeOnCourtIds(events) && events.count {
+                it.playerId == playerId && it.type.isPersonalFoul() } < 5)
+            emptyList()
+        }
+    }
+
+    fun recordFreeThrow(made: Boolean, expectedAttempt: Int) {
+        val flow = _pendingFoulFlow.value ?: return
+        if (flow.stage != FoulStage.ATTEMPT || flow.completed != expectedAttempt) return
+        commit {
+            val events = repo.getLiveEventsOnce(_base.value.gameId)
+            val ourShot = flow.opponentFoul
+            if (ourShot) require(flow.shooterId != null && flow.shooterId in computeOnCourtIds(events) &&
+                events.count { it.playerId == flow.shooterId && it.type.isPersonalFoul() } < 5)
+            val type = if (ourShot) { if (made) EventType.FT_MADE else EventType.FT_MISS }
+                else { if (made) EventType.OPP_FT_MADE else EventType.OPP_FT_MISS }
+            val attempt = event(type, if (ourShot) flow.shooterId else null, flow.period, flow.clockSecRemaining).copy(
+                teamScoreAtEvent = computeTeamScore(events) + if (ourShot && made) 1 else 0,
+                opponentScoreAtEvent = computeOppScore(events) + if (!ourShot && made) 1 else 0)
+            val final = flow.completed + 1 == flow.attempts
+            val next = if (final) null else flow.copy(completed = flow.completed + 1)
+            val rebound = if (final && !made && !flow.technical) PendingRebound(attempt.syncKey, !ourShot, computeOnCourtIds(events)) else null
+            val payload = rebound?.let { Gson().toJson(it) } ?: next?.let { Gson().toJson(it) }
+            repo.advancePendingAction(_base.value.gameId, Gson().toJson(flow), listOf(attempt), payload)
+            _pendingFoulFlow.value = next
+            _pendingRebound.value = rebound
+        }
+    }
+
+    fun cancelFoulFlow() {
+        val flow = _pendingFoulFlow.value ?: return
+        advanceFoul(flow, null)
+    }
+
+    fun confirmMadeShot(assistedByPlayerId: Long?) {
+        val pending = _pendingMadeShot.value ?: return
+        if (pending.type.isOpponentEvent()) return
+        if (assistedByPlayerId != null && assistedByPlayerId !in pending.eligibleIds) return
+        saveMadeShot(pending, assistedByPlayerId)
+    }
+
+    fun confirmOpponentMadeShot(assisted: Boolean) {
+        val pending = _pendingMadeShot.value ?: return
+        if (!pending.type.isOpponentEvent()) return
+        saveMadeShot(pending, opponentAssisted = assisted)
+    }
+
+    private fun saveMadeShot(pending: PendingMadeShot, assistedByPlayerId: Long? = null,
+        opponentAssisted: Boolean = false) {
+        commit {
+            val events = repo.getLiveEventsOnce(_base.value.gameId)
+            val opponent = pending.type.isOpponentEvent()
+            require(opponent || (pending.playerId != null &&
+                events.count { it.playerId == pending.playerId && it.type.isPersonalFoul() } < 5))
             require(assistedByPlayerId == null || assistedByPlayerId in computeOnCourtIds(events))
+            val points = if (pending.type == EventType.THREE_MADE || pending.type == EventType.OPP_THREE_MADE) 3 else 2
             val shot = event(pending.type, pending.playerId, pending.period, pending.clockSecRemaining).copy(
                 assistedByPlayerId = assistedByPlayerId,
-                teamScoreAtEvent = computeTeamScore(events) + if (pending.type == EventType.THREE_MADE) 3 else 2,
-                opponentScoreAtEvent = computeOppScore(events),
+                teamScoreAtEvent = computeTeamScore(events) + if (opponent) 0 else points,
+                opponentScoreAtEvent = computeOppScore(events) + if (opponent) points else 0,
                 shotX = pending.shotMeta?.x, shotY = pending.shotMeta?.y, shotDistance = pending.shotMeta?.distance)
-            repo.recordAction(listOfNotNull(shot, assistedByPlayerId?.let {
+            val assist = if (opponentAssisted) event(EventType.OPP_AST, null, pending.period, pending.clockSecRemaining)
+                else assistedByPlayerId?.let {
                 event(EventType.AST, it, pending.period, pending.clockSecRemaining)
-            }))
+            }
+            repo.recordAction(listOfNotNull(shot, assist))
             _pendingMadeShot.value = null
         }
     }
@@ -476,8 +729,54 @@ class LiveGameViewModel(
         }
     }
 
+    fun startBlockChoice() {
+        val pending = _pendingRebound.value ?: return
+        if (!pending.blockAvailable || pending.choosingBlocker) return
+        if (!pending.opponentMiss) { confirmBlock(null); return }
+        updateReboundChoice(pending, pending.copy(choosingBlocker = true))
+    }
+
+    fun cancelBlockChoice() {
+        val pending = _pendingRebound.value ?: return
+        if (pending.choosingBlocker) updateReboundChoice(pending, pending.copy(choosingBlocker = false))
+    }
+
+    private fun updateReboundChoice(pending: PendingRebound, next: PendingRebound) {
+        commit {
+            val payload = checkNotNull(repo.getDraft(_base.value.gameId))
+            check(Gson().fromJson(payload, PendingRebound::class.java) == pending)
+            repo.advancePendingAction(_base.value.gameId, payload, emptyList(), Gson().toJson(next))
+            _pendingRebound.value = next
+        }
+    }
+
+    fun confirmBlock(playerId: Long?) {
+        val pending = _pendingRebound.value ?: return
+        if (!pending.blockAvailable || (pending.opponentMiss && !pending.choosingBlocker)) return
+        if (pending.opponentMiss && (playerId == null || playerId !in pending.eligibleIds)) return
+        if (!pending.opponentMiss && playerId != null) return
+        commit {
+            val gameId = _base.value.gameId
+            val payload = checkNotNull(repo.getDraft(gameId))
+            check(Gson().fromJson(payload, PendingRebound::class.java) == pending)
+            val source = checkNotNull(repo.getEventBySyncKey(pending.missSyncKey))
+            check(source.gameId == gameId && source.syncStatus !in listOf("PENDING_DELETE", "DELETED"))
+            require(source.type in setOf("TWO_MISS", "THREE_MISS", "OPP_TWO_MISS", "OPP_THREE_MISS"))
+            val events = repo.getLiveEventsOnce(gameId)
+            if (playerId != null) require(playerId in computeOnCourtIds(events))
+            val block = event(if (pending.opponentMiss) EventType.BLK else EventType.OPP_BLK,
+                playerId, source.period, source.clockSecRemaining).copy(
+                actionGroupId = source.actionGroupId,
+                teamScoreAtEvent = computeTeamScore(events), opponentScoreAtEvent = computeOppScore(events))
+            val next = pending.copy(blockAvailable = false, choosingBlocker = false)
+            repo.advancePendingAction(gameId, payload, listOf(block), Gson().toJson(next))
+            _pendingRebound.value = next
+        }
+    }
+
     fun confirmRebound(playerId: Long?) {
         val pending = _pendingRebound.value ?: return
+        if (pending.choosingBlocker) return
         if (playerId != null && playerId !in pending.eligibleIds) return
         commit {
             val events = repo.getLiveEventsOnce(_base.value.gameId)
@@ -492,7 +791,7 @@ class LiveGameViewModel(
             val rebound = event(type, playerId, clock.period, clock.secRemaining).copy(
                 teamScoreAtEvent = computeTeamScore(events),
                 opponentScoreAtEvent = computeOppScore(events))
-            repo.recordFollowUpAndClearDraft(rebound, pending.missSyncKey)
+            repo.recordFollowUpAndClearDraft(rebound, pending.missSyncKey, linkAction = true)
             _pendingRebound.value = null
         }
     }
@@ -517,7 +816,7 @@ class LiveGameViewModel(
             val court = computeOnCourtIds(events)
             require(outgoing == null || outgoing in court)
             require(incoming == null || (incoming !in court && _base.value.players.any { it.id == incoming } &&
-                events.count { it.playerId == incoming && it.type == EventType.PF } < 5))
+                events.count { it.playerId == incoming && it.type.isPersonalFoul() } < 5))
             require(court.size - (if (outgoing == null) 0 else 1) + (if (incoming == null) 0 else 1) <= 5)
             val clock = _base.value.clock
             repo.recordAction(listOfNotNull(
@@ -537,6 +836,16 @@ class LiveGameViewModel(
     fun deleteAction(eventId: Long) {
         if (hasPendingAction()) return
         commit { repo.deleteAction(_base.value.gameId, eventId) }
+    }
+
+    fun editAction(edits: List<EventEdit>) {
+        if (hasPendingAction()) return
+        commit {
+            val rosterIds = _base.value.players.map { it.id }.toSet()
+            require(edits.all { (it.playerId == null || it.playerId in rosterIds) &&
+                (it.assistedByPlayerId == null || it.assistedByPlayerId in rosterIds) })
+            repo.editAction(_base.value.gameId, edits, quarterLengthSec)
+        }
     }
 
     fun adjustClock(deltaSeconds: Int) {

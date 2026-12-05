@@ -246,3 +246,9 @@ val MIGRATION_23_24 = object : Migration(23, 24) {
         }
     }
 }
+
+val MIGRATION_24_25 = object : Migration(24, 25) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE events ADD COLUMN turnoverCause TEXT")
+    }
+}

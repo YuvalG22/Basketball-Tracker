@@ -1,0 +1,491 @@
+{
+  "score": "12-9",
+  "eventTypesCovered": 36,
+  "eventCount": 55,
+  "playerSeconds": 3000,
+  "sumPlusMinus": 15,
+  "eventCounts": {
+    "SUB_IN": 6,
+    "PERIOD_START": 2,
+    "TWO_MADE": 2,
+    "AST": 2,
+    "OPP_THREE_MADE": 1,
+    "TWO_MISS": 1,
+    "REB_OFF": 1,
+    "THREE_MADE": 1,
+    "OPP_TWO_MISS": 1,
+    "OPP_REB_O": 1,
+    "OPP_TWO_MADE": 1,
+    "THREE_MISS": 1,
+    "OPP_BLK": 1,
+    "OPP_REB_D": 2,
+    "OPP_THREE_MISS": 1,
+    "BLK": 1,
+    "REB_DEF": 2,
+    "TOV": 1,
+    "OPP_STL": 1,
+    "OPP_TOV": 1,
+    "STL": 1,
+    "SUB_OUT": 1,
+    "OPP_PF": 2,
+    "PF_DRAWN": 2,
+    "FT_MADE": 5,
+    "FT_MISS": 1,
+    "PF": 1,
+    "OPP_FT_MADE": 4,
+    "OPP_FT_MISS": 1,
+    "TECH_PLAYER": 1,
+    "TECH_BENCH": 1,
+    "TECH_COACH": 1,
+    "OPP_TECH_PLAYER": 1,
+    "OPP_TECH_BENCH": 1,
+    "OPP_TECH_COACH": 1,
+    "PERIOD_END": 1
+  },
+  "events": [
+    {
+      "type": "SUB_IN",
+      "playerId": 1,
+      "period": 1,
+      "clock": 600,
+      "group": "54c5fd15-1a9b-43e0-bc0b-36751366c660"
+    },
+    {
+      "type": "SUB_IN",
+      "playerId": 2,
+      "period": 1,
+      "clock": 600,
+      "group": "f145a45d-8b4f-4194-aa82-490acfccfbdd"
+    },
+    {
+      "type": "SUB_IN",
+      "playerId": 3,
+      "period": 1,
+      "clock": 600,
+      "group": "252a4c85-26c1-486d-bad4-5a6af0f3700a"
+    },
+    {
+      "type": "SUB_IN",
+      "playerId": 4,
+      "period": 1,
+      "clock": 600,
+      "group": "21420a21-846a-4b14-afd4-e52c43eebc1e"
+    },
+    {
+      "type": "SUB_IN",
+      "playerId": 5,
+      "period": 1,
+      "clock": 600,
+      "group": "7173d3d5-9f8b-469d-b07f-5277a1bc8385"
+    },
+    {
+      "type": "PERIOD_START",
+      "period": 1,
+      "clock": 600,
+      "group": "2630d3e6-4f96-4e42-816d-c3d70f8a65fd",
+      "team": 0,
+      "opponent": 0
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 1,
+      "period": 1,
+      "clock": 580,
+      "group": "f616edb3-2eea-4d34-a2f8-84fc0a4dc3b8",
+      "team": 2,
+      "opponent": 0
+    },
+    {
+      "type": "AST",
+      "playerId": 2,
+      "period": 1,
+      "clock": 580,
+      "group": "f616edb3-2eea-4d34-a2f8-84fc0a4dc3b8"
+    },
+    {
+      "type": "OPP_THREE_MADE",
+      "period": 1,
+      "clock": 560,
+      "group": "1810ac4e-9a49-4f3a-a134-8f104068c7ed",
+      "team": 2,
+      "opponent": 3
+    },
+    {
+      "type": "TWO_MISS",
+      "playerId": 3,
+      "period": 1,
+      "clock": 540,
+      "group": "7affe84c-496f-428d-a48c-837df1b77c8f"
+    },
+    {
+      "type": "REB_OFF",
+      "playerId": 4,
+      "period": 1,
+      "clock": 540,
+      "group": "7affe84c-496f-428d-a48c-837df1b77c8f",
+      "team": 2,
+      "opponent": 3
+    },
+    {
+      "type": "THREE_MADE",
+      "playerId": 2,
+      "period": 1,
+      "clock": 520,
+      "group": "64a72bb9-cf25-4fb5-906b-c02ccede8a65",
+      "team": 5,
+      "opponent": 3
+    },
+    {
+      "type": "AST",
+      "playerId": 1,
+      "period": 1,
+      "clock": 520,
+      "group": "64a72bb9-cf25-4fb5-906b-c02ccede8a65"
+    },
+    {
+      "type": "OPP_TWO_MISS",
+      "period": 1,
+      "clock": 500,
+      "group": "57b9d100-6b9e-4448-b1f3-7126165ca0ff",
+      "team": 5,
+      "opponent": 3
+    },
+    {
+      "type": "OPP_REB_O",
+      "period": 1,
+      "clock": 500,
+      "group": "57b9d100-6b9e-4448-b1f3-7126165ca0ff",
+      "team": 5,
+      "opponent": 3
+    },
+    {
+      "type": "OPP_TWO_MADE",
+      "period": 1,
+      "clock": 480,
+      "group": "2977cabd-d533-47b7-8598-a9bdf7914879",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "THREE_MISS",
+      "playerId": 5,
+      "period": 1,
+      "clock": 460,
+      "group": "2cb02772-21db-425b-a6cb-de76af5d6472"
+    },
+    {
+      "type": "OPP_BLK",
+      "period": 1,
+      "clock": 460,
+      "group": "2cb02772-21db-425b-a6cb-de76af5d6472",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "OPP_REB_D",
+      "period": 1,
+      "clock": 460,
+      "group": "2cb02772-21db-425b-a6cb-de76af5d6472",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "OPP_THREE_MISS",
+      "period": 1,
+      "clock": 440,
+      "group": "521202ec-0f5d-478a-8b7e-de6c0c83ef88",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "BLK",
+      "playerId": 5,
+      "period": 1,
+      "clock": 440,
+      "group": "521202ec-0f5d-478a-8b7e-de6c0c83ef88",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "REB_DEF",
+      "playerId": 4,
+      "period": 1,
+      "clock": 440,
+      "group": "521202ec-0f5d-478a-8b7e-de6c0c83ef88",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "TOV",
+      "playerId": 1,
+      "period": 1,
+      "clock": 420,
+      "group": "39855629-8e44-45c4-b3ce-7a6f947f21d8",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "OPP_STL",
+      "period": 1,
+      "clock": 420,
+      "group": "39855629-8e44-45c4-b3ce-7a6f947f21d8",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "OPP_TOV",
+      "period": 1,
+      "clock": 400,
+      "group": "9e3439ae-b146-49ed-a217-8630229a3fba",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "STL",
+      "playerId": 2,
+      "period": 1,
+      "clock": 400,
+      "group": "9e3439ae-b146-49ed-a217-8630229a3fba",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "SUB_OUT",
+      "playerId": 1,
+      "period": 1,
+      "clock": 400,
+      "group": "0d75da3e-5984-46f1-9870-14f7354fcb97"
+    },
+    {
+      "type": "SUB_IN",
+      "playerId": 6,
+      "period": 1,
+      "clock": 400,
+      "group": "0d75da3e-5984-46f1-9870-14f7354fcb97"
+    },
+    {
+      "type": "OPP_PF",
+      "period": 1,
+      "clock": 380,
+      "group": "4e891c8b-ca71-4112-94e3-8b0b2f025ff4",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "PF_DRAWN",
+      "playerId": 2,
+      "period": 1,
+      "clock": 380,
+      "group": "4e891c8b-ca71-4112-94e3-8b0b2f025ff4",
+      "team": 5,
+      "opponent": 5
+    },
+    {
+      "type": "FT_MADE",
+      "playerId": 2,
+      "period": 1,
+      "clock": 380,
+      "group": "609f7ffb-73f8-4595-bcfb-f898dac94cca",
+      "team": 6,
+      "opponent": 5
+    },
+    {
+      "type": "FT_MISS",
+      "playerId": 2,
+      "period": 1,
+      "clock": 380,
+      "group": "3cc3be08-085e-4b68-afbd-bcd675328b71",
+      "team": 6,
+      "opponent": 5
+    },
+    {
+      "type": "OPP_REB_D",
+      "period": 1,
+      "clock": 380,
+      "group": "3cc3be08-085e-4b68-afbd-bcd675328b71",
+      "team": 6,
+      "opponent": 5
+    },
+    {
+      "type": "PF",
+      "playerId": 3,
+      "period": 1,
+      "clock": 360,
+      "group": "62d10a25-e403-4b49-97ac-e4f8d01272f6",
+      "team": 6,
+      "opponent": 5
+    },
+    {
+      "type": "OPP_FT_MADE",
+      "period": 1,
+      "clock": 360,
+      "group": "a871002f-794b-4c0c-b2af-dae209142e9f",
+      "team": 6,
+      "opponent": 6
+    },
+    {
+      "type": "OPP_FT_MISS",
+      "period": 1,
+      "clock": 360,
+      "group": "751b6e9b-5f6c-4d5e-a5bc-660abe8ac8e1",
+      "team": 6,
+      "opponent": 6
+    },
+    {
+      "type": "REB_DEF",
+      "playerId": 4,
+      "period": 1,
+      "clock": 360,
+      "group": "751b6e9b-5f6c-4d5e-a5bc-660abe8ac8e1",
+      "team": 6,
+      "opponent": 6
+    },
+    {
+      "type": "TWO_MADE",
+      "playerId": 6,
+      "period": 1,
+      "clock": 340,
+      "group": "87603aad-742f-4312-84be-42e384951aa1",
+      "team": 8,
+      "opponent": 6
+    },
+    {
+      "type": "OPP_PF",
+      "period": 1,
+      "clock": 340,
+      "group": "16a2406d-2bae-42d3-9031-ea0699f9fe3a",
+      "team": 8,
+      "opponent": 6
+    },
+    {
+      "type": "PF_DRAWN",
+      "playerId": 6,
+      "period": 1,
+      "clock": 340,
+      "group": "16a2406d-2bae-42d3-9031-ea0699f9fe3a",
+      "team": 8,
+      "opponent": 6
+    },
+    {
+      "type": "FT_MADE",
+      "playerId": 6,
+      "period": 1,
+      "clock": 340,
+      "group": "2fe54546-2768-470f-b476-25cc15bf7330",
+      "team": 9,
+      "opponent": 6
+    },
+    {
+      "type": "TECH_PLAYER",
+      "playerId": 3,
+      "period": 1,
+      "clock": 320,
+      "group": "6b886c33-1dcc-49e7-b324-01c95234a673",
+      "team": 9,
+      "opponent": 6
+    },
+    {
+      "type": "OPP_FT_MADE",
+      "period": 1,
+      "clock": 320,
+      "group": "cbc77440-c36a-4c62-935b-eba298d07417",
+      "team": 9,
+      "opponent": 7
+    },
+    {
+      "type": "TECH_BENCH",
+      "period": 1,
+      "clock": 300,
+      "group": "837eebae-10b7-45e0-a32c-390a3a942b50",
+      "team": 9,
+      "opponent": 7
+    },
+    {
+      "type": "OPP_FT_MADE",
+      "period": 1,
+      "clock": 300,
+      "group": "73ede064-8237-415e-a294-e04017a5d044",
+      "team": 9,
+      "opponent": 8
+    },
+    {
+      "type": "TECH_COACH",
+      "period": 1,
+      "clock": 280,
+      "group": "4844df79-2405-4218-9e7d-32ad2a0fa517",
+      "team": 9,
+      "opponent": 8
+    },
+    {
+      "type": "OPP_FT_MADE",
+      "period": 1,
+      "clock": 280,
+      "group": "2c9f67f3-dd88-4a65-b66e-591e8557f705",
+      "team": 9,
+      "opponent": 9
+    },
+    {
+      "type": "OPP_TECH_PLAYER",
+      "period": 1,
+      "clock": 260,
+      "group": "3ebdcd63-ba0b-4c13-b84f-c766c319768c",
+      "team": 9,
+      "opponent": 9
+    },
+    {
+      "type": "FT_MADE",
+      "playerId": 2,
+      "period": 1,
+      "clock": 260,
+      "group": "2aea6fb0-2700-41e8-b89c-131ca7bd1457",
+      "team": 10,
+      "opponent": 9
+    },
+    {
+      "type": "OPP_TECH_BENCH",
+      "period": 1,
+      "clock": 240,
+      "group": "4697c625-ac62-4345-924d-fbd924020bcd",
+      "team": 10,
+      "opponent": 9
+    },
+    {
+      "type": "FT_MADE",
+      "playerId": 2,
+      "period": 1,
+      "clock": 240,
+      "group": "844a9786-2b3a-4839-b452-785b4a81a382",
+      "team": 11,
+      "opponent": 9
+    },
+    {
+      "type": "OPP_TECH_COACH",
+      "period": 1,
+      "clock": 220,
+      "group": "e1d7ee22-4ca3-40bf-af5d-2113a7e1369d",
+      "team": 11,
+      "opponent": 9
+    },
+    {
+      "type": "FT_MADE",
+      "playerId": 2,
+      "period": 1,
+      "clock": 220,
+      "group": "658d1a08-fdb4-45ee-a521-944731947a4b",
+      "team": 12,
+      "opponent": 9
+    },
+    {
+      "type": "PERIOD_END",
+      "period": 1,
+      "clock": 0,
+      "group": "a6cd8208-e43e-4984-aa3a-ba3b80e2079f"
+    },
+    {
+      "type": "PERIOD_START",
+      "period": 2,
+      "clock": 600,
+      "group": "a6cd8208-e43e-4984-aa3a-ba3b80e2079f"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import com.example.basketballtracker.core.data.db.dao.PlayerDao
 import com.example.basketballtracker.core.data.db.entities.EventEntity
 import com.example.basketballtracker.core.data.db.entities.GameEntity
 import com.example.basketballtracker.core.data.db.entities.PlayerEntity
+import com.example.basketballtracker.features.livegame.domain.calculatePir
 import com.example.basketballtracker.features.livegame.domain.EventType
 import com.example.basketballtracker.features.livegame.domain.computeSecondsPlayedByPlayer
 import com.example.basketballtracker.features.livegame.domain.computeSecondsPlayedForPlayer
@@ -26,12 +27,14 @@ class PlayerDetailsRepository(
         return combine(
             playerDao.observePlayerById(playerId),
             gameDao.observeAllGames(),
-            eventDao.observeEventsByPlayer(playerId)
+            eventDao.getAllEvents()
         ) { player, games, events ->
 
             val gamesById = games.filterNot { it.isDeleted }.associateBy { it.id }
 
-            val statsPerGame = events
+            val playerGameIds = events.filter { it.playerId == playerId &&
+                it.syncStatus !in setOf("PENDING_DELETE", "DELETED") }.map { it.gameId }.toSet()
+            val statsPerGame = events.filter { it.gameId in playerGameIds }
                 .groupBy { it.gameId }
                 .mapNotNull { (gameId, gameEvents) ->
                     val game = gamesById[gameId] ?: return@mapNotNull null
@@ -69,7 +72,8 @@ class PlayerDetailsRepository(
             apg = avg { it.assists },
             spg = avg { it.steals },
             bpg = avg { it.blocks },
-            tpg = avg { it.turnovers }
+            tpg = avg { it.turnovers },
+            pir = avg { it.pir }
         )
     }
 }
@@ -87,7 +91,8 @@ data class PlayerAverages(
     val apg: Double = 0.0,
     val spg: Double = 0.0,
     val bpg: Double = 0.0,
-    val tpg: Double = 0.0
+    val tpg: Double = 0.0,
+    val pir: Double = 0.0
 )
 
 data class PlayerGameStats(
@@ -110,8 +115,13 @@ data class PlayerGameStats(
     val ftMiss: Int,
     val shots: List<EventEntity>,
     val events: List<EventEntity>,
-    val foulsDrawn: Int = 0
+    val foulsDrawn: Int = 0,
+    val shotsRejected: Int = 0,
+    val gameEvents: List<EventEntity> = events
 ) {
+    val pir get() = calculatePir(points, rebounds, assists, steals, blocks, foulsDrawn,
+        twoMiss + threeMiss, ftMiss, turnovers, shotsRejected, pf)
+
     val twoAttempts: Int
         get() = twoMade + twoMiss
 

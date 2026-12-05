@@ -31,14 +31,14 @@ data class SeasonalData(val seasons: List<String> = listOf(GameSeason.CURRENT), 
             val player = players.find { it.id == id }
             PlayerSeasonStats(id, player?.name ?: "Unknown player", player?.number ?: 0,
                 selected.filter { it.playerId == id }.map { it.gameId }.distinct().size,
-                b.pts,b.ast,b.rebTotal,b.rebDef,b.rebOff,b.stl,b.blk,b.tov,b.pf,b.fgm,b.fga,b.threem,b.threea,b.ftm,b.fta,player?.photoUri,b.foulsDrawn)
+                b.pts,b.ast,b.rebTotal,b.rebDef,b.rebOff,b.stl,b.blk,b.tov,b.pf,b.fgm,b.fga,b.threem,b.threea,b.ftm,b.fta,player?.photoUri,b.foulsDrawn,b.shotsRejected)
         }
     }
 }
 
 private val recordedStatTypes = setOf(
     "TWO_MADE", "TWO_MISS", "THREE_MADE", "THREE_MISS", "FT_MADE", "FT_MISS",
-    "REB_DEF", "REB_OFF", "AST", "STL", "BLK", "TOV", "PF", "PF_DRAWN"
+    "REB_DEF", "REB_OFF", "AST", "STL", "BLK", "TOV", "PF", "TECH_PLAYER", "PF_DRAWN"
 )
 class SeasonStatsRepository(private val gameDao: GameDao, private val playerDao: PlayerDao, private val eventDao: EventDao) {
     fun observe(): Flow<SeasonalData> = combine(gameDao.observeAllGames(), playerDao.observeAllPlayers(), eventDao.getAllEvents()) { games, players, events ->

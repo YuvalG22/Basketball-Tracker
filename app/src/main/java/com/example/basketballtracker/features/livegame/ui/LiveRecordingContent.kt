@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
@@ -26,80 +27,310 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
     val pending by vm.pendingMadeShot.collectAsState()
     val rebound by vm.pendingRebound.collectAsState()
     val foulDrawn by vm.pendingFoulDrawn.collectAsState()
+    val foulFlow by vm.pendingFoulFlow.collectAsState()
+    val turnover by vm.pendingTurnover.collectAsState()
     val saving by vm.saving.collectAsState()
     val error by vm.error.collectAsState()
-    val box = computeBoxByPlayer(s.events, vm.quarterLengthSec, s.clock.period, s.clock.secRemaining)
+    val box =
+        computeBoxByPlayer(s.events, vm.quarterLengthSec, s.clock.period, s.clock.secRemaining)
     val court = computeOnCourtIds(s.events)
     val players = s.players.associateBy { it.id }
     val selected = players[s.selectedPlayerId]
-    val available = !saving && !s.isEnded && pending == null && rebound == null && foulDrawn == null
+    val available =
+        !saving && !s.isEnded && pending == null && rebound == null && foulDrawn == null && foulFlow == null && turnover == null
     val playerEnabled = available && selected != null && (box[selected.id]?.pf ?: 0) < 5
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var substitutes by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var outgoing by rememberSaveable { mutableStateOf<Long?>(null) }
     val record: (EventType, ShotMeta?) -> Unit = { type, meta ->
-        if (available && (type.isOpponentEvent() || playerEnabled)) vm.addEvent(type, shotMeta = meta)
+        if (available && (type.isOpponentEvent() || playerEnabled)) vm.addEvent(
+            type,
+            shotMeta = meta
+        )
     }
     val roster: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             Text("On court: ${court.size}/5", color = SportsColors.Green)
-            PlayersPanel(gameDate = s.gameDateEpoch, onCourtPlayers = s.players.filter { it.id in court }, benchPlayers = s.players.filter { it.id !in court },
-                selectedId = s.selectedPlayerId, box = box, events = s.events, clock = s.clock, quarterLengthSec = vm.quarterLengthSec, opponentName = s.opponentName,
-                plusMinusById = s.plusMinusById, secondsPlayedById = s.secondsPlayedById,
+            PlayersPanel(
+                gameDate = s.gameDateEpoch,
+                onCourtPlayers = s.players.filter { it.id in court },
+                benchPlayers = s.players.filter { it.id !in court },
+                selectedId = s.selectedPlayerId,
+                box = box,
+                events = s.events,
+                clock = s.clock,
+                quarterLengthSec = vm.quarterLengthSec,
+                opponentName = s.opponentName,
+                plusMinusById = s.plusMinusById,
+                secondsPlayedById = s.secondsPlayedById,
                 onSelect = { if (available) vm.selectPlayer(it) },
                 onSubIn = { playerId ->
                     if (available && court.size < 5) vm.subIn(playerId)
                 },
-                onSubOut = { if (available) { outgoing = it; substitutes = true } }, modifier = Modifier.weight(1f))
+                onSubOut = {
+                    if (available) {
+                        outgoing = it; substitutes = true
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            )
         }
     }
-    val buttons: @Composable (Modifier) -> Unit = { modifier ->
-        ActionButtonsPanel(record, s.events.filter { it.type.isOpponentEvent() }, playerEnabled, modifier,
-            opponentEnabled = available, selectedPlayerName = selected?.let { "#${it.number} ${it.name}" } ?: "Select a player")
+    val buttons: @Composable (Modifier, Boolean) -> Unit = { modifier, opponent ->
+        ActionButtonsPanel(
+            record,
+            playerEnabled,
+            modifier,
+            opponentEnabled = available,
+            selectedPlayerName = selected?.let { "#${it.number} ${it.name}" } ?: "Select a player",
+            onTechnicalFoul = vm::startTechnicalFoul,
+            opponent = opponent)
     }
     Surface(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-            val wide = maxWidth >= 840.dp
-            Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (wide) ScoreBoardPanel(s.gameDateEpoch, s.roundNumber, computeTeamScore(s.events), s.opponentName,
-                    computeOppScore(s.events), s.isHomeGame, s.clock, vm::toggleClock, vm::nextQuarter, record,
-                    available, s.isEnded, { if (available) onEnd() }, vm::adjustClock, vm::adjustPeriod,
+        BoxWithConstraints(Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.systemBars)) {
+            val wide = maxWidth >= 1100.dp
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (wide) ScoreBoardPanel(
+                    s.gameDateEpoch,
+                    s.roundNumber,
+                    computeTeamScore(s.events),
+                    s.opponentName,
+                    computeOppScore(s.events),
+                    s.isHomeGame,
+                    s.clock,
+                    vm::toggleClock,
+                    vm::nextQuarter,
+                    record,
+                    available,
+                    s.isEnded,
+                    { if (available) onEnd() },
+                    vm::adjustClock,
+                    vm::adjustPeriod,
                     computeTeamFoulsThisPeriod(s.events, s.gameId, s.clock.period),
-                    computeOpponentFoulsThisPeriod(s.events, s.gameId, s.clock.period), Modifier.fillMaxWidth().heightIn(min = 88.dp))
-                else Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Our team ${computeTeamScore(s.events)} - ${computeOppScore(s.events)} ${s.opponentName}",
-                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-                    Text("Period ${s.clock.period} | ${formatClock(s.clock.secRemaining)} | ${if (s.clock.isRunning) "Running" else "Paused"}",
-                        color = if (s.clock.isRunning) SportsColors.Green else MaterialTheme.colorScheme.onSurface)
+                    computeOpponentFoulsThisPeriod(s.events, s.gameId, s.clock.period),
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 112.dp),
+                    hasError = error != null,
+                )
+                else Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Our team ${computeTeamScore(s.events)} - ${computeOppScore(s.events)} ${s.opponentName}",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "Period ${s.clock.period} | ${formatClock(s.clock.secRemaining)} | ${if (s.clock.isRunning) "Running" else "Paused"}",
+                            color = if (s.clock.isRunning) SportsColors.Green else MaterialTheme.colorScheme.onSurface,
+                        )
+                        CloudStatusIcon(hasError = error != null)
+                    }
                     ClockControls(s.clock, vm::toggleClock, vm::nextQuarter, available)
                     Row {
                         var end by remember { mutableStateOf(false) }
-                        TextButton(onClick = { end = true }, enabled = available) { Text("End game") }
-                        if (end) AlertDialog(onDismissRequest = { end = false }, title = { Text("End game?") },
-                            confirmButton = { TextButton(onClick = { end = false; onEnd() }) { Text("End") } },
-                            dismissButton = { TextButton(onClick = { end = false }) { Text("Cancel") } })
+                        TextButton(
+                            onClick = { end = true },
+                            enabled = available
+                        ) { Text("End game") }
+                        if (end) AlertDialog(
+                            onDismissRequest = { end = false },
+                            title = { Text("End game?") },
+                            confirmButton = {
+                                TextButton(onClick = { end = false; onEnd() }) {
+                                    Text(
+                                        "End"
+                                    )
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = {
+                                    end = false
+                                }) { Text("Cancel") }
+                            })
                     }
                 }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (wide) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    roster(Modifier.weight(.3f).fillMaxHeight())
-                    ActionsPanel(s.opponentName, s.isHomeGame, box, players, s.events, s.selectedPlayerId, record, { deletingId = it }, Modifier.weight(.4f).fillMaxHeight(), deletionEnabled = available)
-                    buttons(Modifier.weight(.3f).fillMaxHeight().verticalScroll(rememberScrollState()))
-                } else {
-                    Text(selected?.let { "Selected: #${it.number} ${it.name}" } ?: "Choose a player in Roster")
-                    TabRow(tab) { listOf("Record", "Roster", "Game Events").forEachIndexed { index, label ->
-                        Tab(tab == index, onClick = { tab = index }, text = { Text(label) })
-                    } }
-                    when (tab) {
-                        0 -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                            PlayerGameStatsCard(box[s.selectedPlayerId], selected, record, emptyList())
-                            buttons(Modifier.fillMaxWidth())
+                if (wide) BoxWithConstraints(
+                    Modifier.weight(1f).fillMaxWidth().testTag("live-body")
+                ) {
+                    val centerWidth = (maxWidth - 560.dp - 16.dp).coerceAtLeast(0.dp)
+                    val actionsHeight = minOf(270.dp, maxHeight * .55f)
+                    val courtHeight = minOf(
+                        (centerWidth - 24.dp).coerceAtLeast(0.dp) / (28f / 15f) + 24.dp,
+                        (maxHeight - actionsHeight - 8.dp).coerceAtLeast(0.dp)
+                    )
+                    val courtTop = ((maxHeight - courtHeight - actionsHeight - 8.dp) / 2)
+                        .coerceAtLeast(0.dp)
+                    Row(
+                        Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(Modifier.width(280.dp).padding(top = courtTop)) {
+                            roster(Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight()
+                                .testTag("live-roster"))
                         }
+                        Box(Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            ) {
+                            Column(
+                                Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(
+                                    8.dp,
+                                    Alignment.CenterVertically
+                                )
+                            ) {
+                                FullCourtPanel(
+                                    s.opponentName, s.events, record, playerEnabled, available,
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(courtHeight)
+                                        
+                                )
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(actionsHeight),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight(),
+                                        contentAlignment = Alignment.TopStart
+                                    ) {
+                                        buttons(
+                                            Modifier
+                                                .widthIn(max = 160.dp)
+                                                .fillMaxWidth()
+                                                .fillMaxHeight()
+                                                .verticalScroll(rememberScrollState()),
+                                            false
+                                        )
+                                    }
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight(),
+                                        contentAlignment = Alignment.TopEnd
+                                    ) {
+                                        buttons(
+                                            Modifier
+                                                .widthIn(max = 160.dp)
+                                                .fillMaxWidth()
+                                                .fillMaxHeight()
+                                                .verticalScroll(rememberScrollState()),
+                                            true
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Box(
+                            Modifier.width(280.dp).padding(top = courtTop)
+                        ) {
+                            PlayByPlayPanel(
+                                s.opponentName, s.events, players, s.isHomeGame, { editingId = it },
+                                Modifier.fillMaxWidth().fillMaxHeight()
+                                    .testTag("live-game-info"),
+                                editingEnabled = available
+                            )
+                        }
+                    }
+                } else {
+                    Text(selected?.let { "Selected: #${it.number} ${it.name}" }
+                        ?: "Choose a player in Roster")
+                    TabRow(tab) {
+                        listOf("Record", "Roster", "Game Events").forEachIndexed { index, label ->
+                            Tab(tab == index, onClick = { tab = index }, text = { Text(label) })
+                        }
+                    }
+                    when (tab) {
+                        0 -> Column(Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())) {
+                            FullCourtPanel(
+                                s.opponentName,
+                                s.events,
+                                record,
+                                playerEnabled,
+                                available,
+                                Modifier,
+                            )
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.TopStart) {
+                                    buttons(Modifier
+                                        .widthIn(max = 160.dp)
+                                        .fillMaxWidth(), false)
+                                }
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
+                                    buttons(Modifier
+                                        .widthIn(max = 160.dp)
+                                        .fillMaxWidth(), true)
+                                }
+                            }
+                        }
+
                         1 -> roster(Modifier.weight(1f))
-                        else -> PlayByPlayPanel(s.opponentName, s.events, players, s.isHomeGame, { deletingId = it }, Modifier.weight(1f), deletionEnabled = available)
+                        else -> PlayByPlayPanel(
+                            s.opponentName,
+                            s.events,
+                            players,
+                            s.isHomeGame,
+                            { editingId = it },
+                            Modifier.weight(1f),
+                            editingEnabled = available
+                        )
                     }
                 }
+            }
+        }
+        val editing = s.events.firstOrNull { it.id == editingId }
+        LaunchedEffect(editingId, editing, saving) {
+            if (editingId != null && editing == null && !saving) {
+                editingId = null; deletingId = null
+            }
+        }
+        editing?.let { event ->
+            val group = if (event.actionGroupId == null) listOf(event)
+            else s.events.filter { it.actionGroupId == event.actionGroupId }
+            key(event.id) {
+                EventEditDialog(
+                    group,
+                    s.players,
+                    s.opponentName,
+                    vm.quarterLengthSec,
+                    available,
+                    saving,
+                    error,
+                    onSave = vm::editAction,
+                    onDelete = { deletingId = event.id },
+                    onDismiss = { editingId = null },
+                    visible = deletingId == null
+                )
             }
         }
         val deleting = s.events.firstOrNull { it.id == deletingId }
@@ -108,65 +339,171 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
         }
         deleting?.let { event ->
             val group = if (event.actionGroupId == null) listOf(event)
-                else s.events.filter { it.actionGroupId == event.actionGroupId }
-            AlertDialog(onDismissRequest = { if (!saving) deletingId = null },
+            else s.events.filter { it.actionGroupId == event.actionGroupId }
+            AlertDialog(
+                onDismissRequest = { if (!saving) deletingId = null },
                 title = { Text("Delete event?") },
-                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (group.size > 1) "These linked events will be deleted:" else "This event will be deleted:")
-                    group.forEach { member ->
-                        val name = if (member.type.isOpponentEvent()) s.opponentName
-                            else players[member.playerId]?.let { "#${it.number} ${it.name}" } ?: "Team"
-                        Text("$name: ${formatEventPBP(member.type)} | ${com.example.basketballtracker.utils.periodLabel(member.period)} ${formatClock(member.clockSecRemaining)}")
+                text = {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(if (group.size > 1) "These linked events will be deleted:" else "This event will be deleted:")
+                        group.forEach { member ->
+                            val name = if (member.type.isOpponentEvent()) s.opponentName
+                            else players[member.playerId]?.let { "#${it.number} ${it.name}" }
+                                ?: "Team"
+                            Text(
+                                "$name: ${formatEventPBP(member.type)} | ${
+                                    com.example.basketballtracker.utils.periodLabel(
+                                        member.period
+                                    )
+                                } ${formatClock(member.clockSecRemaining)}"
+                            )
+                        }
+                        Text("Scores, statistics and lineup will update. The clock will stay unchanged.")
+                        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }
-                    Text("Scores, statistics and lineup will update. The clock will stay unchanged.")
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                } },
-                confirmButton = { TextButton(onClick = { vm.deleteAction(event.id) }, enabled = available) { Text("Delete") } },
-                dismissButton = { TextButton(onClick = { deletingId = null }, enabled = !saving) { Text("Cancel") } })
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { vm.deleteAction(event.id) },
+                        enabled = available
+                    ) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { deletingId = null },
+                        enabled = !saving
+                    ) { Text("Cancel") }
+                })
         }
-        pending?.let { shot -> AssistPickerDialog(s.players.filter { it.id in shot.eligibleIds },
-            { vm.confirmMadeShot(null) }, vm::confirmMadeShot, vm::dismissAssistPicker, saving, error) }
+        pending?.let { shot ->
+            AssistPickerDialog(
+                s.players.filter { it.id in shot.eligibleIds },
+                { vm.confirmMadeShot(null) },
+                vm::confirmMadeShot,
+                vm::dismissAssistPicker,
+                saving,
+                error,
+                onOpponentAssist = if (shot.type.isOpponentEvent()) vm::confirmOpponentMadeShot else null
+            )
+        }
+        foulFlow?.let { flow ->
+            FoulFlowDialog(
+                flow,
+                s.players.filter { it.id in court },
+                box,
+                s.opponentName,
+                vm::chooseFoulKind,
+                vm::chooseFoulDrawn,
+                vm::chooseFreeThrowCount,
+                vm::chooseFreeThrowShooter,
+                { made -> vm.recordFreeThrow(made, flow.completed) },
+                vm::changeFreeThrowShooter,
+                vm::chooseTechnicalRecipient,
+                vm::cancelFoulFlow,
+                saving,
+                error,
+                roster = s.players
+            )
+        }
         foulDrawn?.let { pendingFoul ->
             FoulDrawnPickerDialog(
                 players = s.players.filter { it.id in pendingFoul.eligibleIds && it.id in court },
                 onPlayerSelected = vm::confirmFoulDrawn,
                 onClose = vm::dismissFoulDrawnPicker,
                 saving = saving,
-                error = error)
+                error = error
+            )
+        }
+        turnover?.let { pendingTurnover ->
+            key(pendingTurnover.choosingStealer) {
+                TurnoverPickerDialog(
+                    pendingTurnover,
+                    s.players.filter { it.id in pendingTurnover.eligibleIds && it.id in court },
+                    vm::chooseTurnoverCause, vm::confirmSteal, vm::backToTurnoverCause,
+                    vm::cancelTurnover, saving, error
+                )
+            }
         }
         rebound?.let { pendingRebound ->
-            ReboundPickerDialog(
-                players = s.players.filter { it.id in pendingRebound.eligibleIds && it.id in court },
-                opponentMiss = pendingRebound.opponentMiss,
-                onPlayerRebound = vm::confirmRebound,
-                onOpponentRebound = { vm.confirmRebound(null) },
-                onOutOfBounds = { vm.dismissReboundPicker(outOfBounds = true) },
-                onClose = { vm.dismissReboundPicker() },
-                saving = saving,
-                error = error)
+            key(pendingRebound.choosingBlocker, pendingRebound.blockAvailable) {
+                ReboundPickerDialog(
+                    players = s.players.filter { it.id in pendingRebound.eligibleIds && it.id in court },
+                    opponentMiss = pendingRebound.opponentMiss,
+                    onPlayerRebound = {
+                        if (pendingRebound.choosingBlocker) vm.confirmBlock(it) else vm.confirmRebound(
+                            it
+                        )
+                    },
+                    onOpponentRebound = { vm.confirmRebound(null) },
+                    onOutOfBounds = { vm.dismissReboundPicker(outOfBounds = true) },
+                    onClose = { if (pendingRebound.choosingBlocker) vm.cancelBlockChoice() else vm.dismissReboundPicker() },
+                    saving = saving,
+                    error = error,
+                    choosingBlocker = pendingRebound.choosingBlocker,
+                    onBlock = if (pendingRebound.blockAvailable) ({ vm.startBlockChoice() }) else null
+                )
+            }
         }
-        if (substitutes) AlertDialog(onDismissRequest = { substitutes = false },
-            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp),
+        if (substitutes) AlertDialog(
+            onDismissRequest = { substitutes = false },
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             properties = DialogProperties(usePlatformDefaultWidth = false),
             containerColor = SportsColors.Surface,
             titleContentColor = SportsColors.Text,
             textContentColor = SportsColors.Text,
-            title = { Text(if (outgoing == null && court.size == 5) "Choose outgoing player" else "Choose incoming player",
-                fontSize = 24.sp, fontWeight = FontWeight.Bold) },
-            text = { Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (outgoing == null && court.size == 5) s.players.filter { it.id in court }.forEach { p ->
-                    PlayerChoiceButton(p, onClick = { outgoing = p.id }, enabled = available)
-                } else {
-                    if (outgoing != null) PickerActionButton("Remove player (play short)",
-                        onClick = { vm.subOut(outgoing!!); substitutes = false }, enabled = available, color = SportsColors.Orange)
-                    val eligible = s.players.filter { it.id !in court && (box[it.id]?.pf ?: 0) < 5 }
-                    if (eligible.isEmpty()) Text("No eligible bench players")
-                    eligible.forEach { p -> PlayerChoiceButton(p, onClick = { vm.substitute(outgoing, p.id); substitutes = false },
-                        enabled = available, prefix = "Add ") }
+            title = {
+                Text(
+                    if (outgoing == null && court.size == 5) "Choose outgoing player" else "Choose incoming player",
+                    fontSize = 24.sp, fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    Modifier
+                        .heightIn(max = 480.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (outgoing == null && court.size == 5) s.players.filter { it.id in court }
+                        .forEach { p ->
+                            PlayerChoiceButton(
+                                p,
+                                onClick = { outgoing = p.id },
+                                enabled = available
+                            )
+                        } else {
+                        if (outgoing != null) PickerActionButton(
+                            "Remove player (play short)",
+                            onClick = { vm.subOut(outgoing!!); substitutes = false },
+                            enabled = available,
+                            color = SportsColors.Orange
+                        )
+                        val eligible =
+                            s.players.filter { it.id !in court && (box[it.id]?.pf ?: 0) < 5 }
+                        if (eligible.isEmpty()) Text("No eligible bench players")
+                        eligible.forEach { p ->
+                            PlayerChoiceButton(
+                                p, onClick = { vm.substitute(outgoing, p.id); substitutes = false },
+                                enabled = available, prefix = "Add "
+                            )
+                        }
+                    }
                 }
-            } }, confirmButton = {}, dismissButton = { TextButton(onClick = { substitutes = false }) {
-                Text("Cancel", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = SportsColors.Muted)
-            } })
+            }, confirmButton = {}, dismissButton = {
+                TextButton(onClick = { substitutes = false }) {
+                    Text(
+                        "Cancel",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SportsColors.Muted
+                    )
+                }
+            })
     }
 }

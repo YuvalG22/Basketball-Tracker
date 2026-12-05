@@ -19,6 +19,15 @@ interface EventDao {
     suspend fun clearDraft(gameId: Long)
 
     @Transaction
+    suspend fun advancePendingAction(gameId: Long, expected: String?, events: List<EventEntity>, next: String?) {
+        check(canRecord(gameId)) { "The game is closed." }
+        check(getDraft(gameId) == expected) { "The action was already advanced." }
+        require(events.all { it.gameId == gameId })
+        recordAction(events)
+        if (next == null) clearDraft(gameId) else saveDraft(gameId, next)
+    }
+
+    @Transaction
     suspend fun recordEventWithDraft(event: EventEntity, payload: String) {
         recordAction(listOf(event))
         saveDraft(event.gameId, payload)
@@ -67,6 +76,38 @@ interface EventDao {
     }
 
     @Transaction
+    suspend fun editAction(gameId: Long, replacements: List<EventEntity>, removedIds: List<Long> = emptyList(), additions: List<EventEntity> = emptyList()) {
+        check(canRecord(gameId)) { "The game is closed or deleted." }
+        check(getDraft(gameId) == null) { "Finish the current action before editing." }
+        val ids = replacements.map { it.id } + removedIds
+        require(replacements.isNotEmpty() && ids.distinct().size == ids.size)
+        require(additions.all { it.id == 0L && it.gameId == gameId })
+        val originals = ids.map { getById(it) ?: error("Event no longer exists.") }
+        require(originals.all { it.gameId == gameId && it.syncStatus !in listOf("PENDING_DELETE", "DELETED") }) {
+            "The event has changed. Reopen the editor."
+        }
+        val first = originals.first()
+        val group = first.actionGroupId?.let { getGroup(gameId, it) } ?: listOf(first)
+        require(group.map { it.id }.toSet() == originals.map { it.id }.toSet()) { "The linked action has changed." }
+        if (originals == replacements && additions.isEmpty()) return
+        // Cloud events are immutable. Retire the old identities and queue replacements
+        // together so edits also survive offline work and an in-flight upload.
+        val groupId = first.actionGroupId ?: java.util.UUID.randomUUID().toString()
+        originals.forEach {
+            if (it.actionGroupId == null) update(it.copy(actionGroupId = groupId))
+            markPendingDelete(it.id)
+        }
+        (replacements + additions).forEach { edited ->
+            val old = originals.firstOrNull { it.id == edited.id } ?: edited
+            insert(edited.copy(id = 0, gameId = gameId, createdAt = old.createdAt,
+                sourceOrder = old.sourceOrder ?: old.id, actionGroupId = groupId,
+                remoteId = null, syncKey = java.util.UUID.randomUUID().toString(),
+                syncStatus = "PENDING", localRevision = 0, serverVersion = 0))
+        }
+        refreshGameScore(gameId)
+    }
+
+    @Transaction
     suspend fun undoAction(gameId: Long): EventEntity? {
         val last = getLastEvent(gameId) ?: return null
         val group = last.actionGroupId?.let { getGroup(gameId, it) } ?: listOf(last)
@@ -107,7 +148,8 @@ interface EventDao {
             it.copy(createdAt = timestamp, actionGroupId = it.actionGroupId ?: group)
         })
         if (events.any { it.type in scoringTypes }) refreshGameScore(events.first().gameId)
-        if (events.any { it.type == "TWO_MADE" || it.type == "THREE_MADE" }) clearDraft(events.first().gameId)
+        if (events.any { it.type in setOf("TWO_MADE", "THREE_MADE", "OPP_TWO_MADE", "OPP_THREE_MADE") })
+            clearDraft(events.first().gameId)
     }
 
     @Insert

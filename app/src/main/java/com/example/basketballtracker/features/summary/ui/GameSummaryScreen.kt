@@ -372,7 +372,7 @@ internal fun BoxScoreCard(
             ) {
 
                 val fixedPlayerWidth = 170.dp
-                val minStatsWidth = 900.dp
+                val minStatsWidth = 960.dp
 
                 val statsWidth =
                     (maxWidth - fixedPlayerWidth)
@@ -531,7 +531,7 @@ private fun StatsHeader(sortColumn: String?, ascending: Boolean, onSort: (String
             .height(BoxScoreHeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        listOf("MIN", "PTS", "REB", "AST", "DREB", "OREB", "STL", "BLK", "FG", "3PT", "FT", "TO", "PF", "+/-").forEach { column ->
+        listOf("MIN", "PTS", "REB", "AST", "DREB", "OREB", "STL", "BLK", "FG", "3PT", "FT", "TO", "PF", "PIR", "+/-").forEach { column ->
             val selected = sortColumn == column
             HeaderCell(column,
                 if (column in listOf("FG", "3PT", "FT")) 1.5f else 1f,
@@ -569,6 +569,7 @@ private fun StatsRow(
         StatCell("${row.ftm}/${row.fta}", weight = 1.5f)
         StatCell("${row.tov}")
         StatCell("${row.pf}")
+        StatCell("${row.pir}", accent = true)
         StatCell(pmText, accent = true)
     }
 }
@@ -595,6 +596,7 @@ private fun TeamStatsTotalRow(
         StatCell("${t.ftm}/${t.fta}", weight = 1.5f)
         StatCell("${t.tov}")
         StatCell("${t.pf}")
+        StatCell("${t.pir}", accent = true)
         StatCell("")
     }
 }

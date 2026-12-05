@@ -2,6 +2,7 @@ package com.example.basketballtracker.features.livegame.ui.panels
 
 import com.example.basketballtracker.ui.theme.SportsColors
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,9 +45,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -215,7 +218,7 @@ fun PlayersPanel(
                 .fillMaxSize()
                 .padding(12.dp)
         ) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxSize().testTag("live-roster-list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(onCourtPlayers, key = { it.id }) { player ->
                     val isSelected = player.id == selectedId
                     PlayerCard(
@@ -229,18 +232,15 @@ fun PlayersPanel(
                         onOpenSheet = { id -> sheetPlayerId = id }
                     )
                 }
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "Bench",
-                style = MaterialTheme.typography.titleSmall,
-                color = SportsColors.Muted
-            )
-            Spacer(Modifier.height(4.dp))
-
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "Bench",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = SportsColors.Muted
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
                 val sortedBench = benchPlayers.sortedBy { secondsPlayedById[it.id] }.reversed()
                 items(sortedBench, key = { it.id }) { player ->
                     val isSel = player.id == selectedId
@@ -282,18 +282,6 @@ private fun PlayerCard(
     val photoSize = 40.dp
     val spacing = 8.dp
 
-    val icon =
-        when (mode) {
-            PlayerCardMode.ON_COURT -> Icons.Default.ArrowDownward
-            PlayerCardMode.BENCH -> Icons.Default.ArrowUpward
-        }
-
-    val iconTint =
-        when (mode) {
-            PlayerCardMode.ON_COURT -> MaterialTheme.colorScheme.error
-            PlayerCardMode.BENCH -> if (canSubstitute) SportsColors.Accent else Color.Transparent
-        }
-
     OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -327,116 +315,54 @@ private fun PlayerCard(
                         .background(SportsColors.Green)
                 )
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PlayerPhoto(
-                            photoUri = player.photoUri,
-                            playerName = player.name,
-                            modifier = Modifier.size(photoSize)
-                        )
-                        Spacer(modifier = Modifier.width(spacing))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = formatPlayerName(player.name),
-                                fontFamily = inter,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "#${player.number}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SportsColors.Accent
-                                )
-                                Spacer(Modifier.width(spacing))
-                                FoulDots(fouls = pf)
-                            }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlayerPhoto(photoUri = player.photoUri, playerName = player.name,
+                        modifier = Modifier.size(photoSize))
+                    Spacer(Modifier.width(spacing))
+                    Column(Modifier.weight(1f)) {
+                        Text(formatPlayerName(player.name), fontFamily = inter,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("#${player.number}", style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium, color = SportsColors.Accent)
+                            Spacer(Modifier.width(spacing))
+                            FoulDots(fouls = pf)
                         }
                     }
-
-                    Row {
-                        Box(modifier = Modifier.width(photoSize))
-                        Spacer(modifier = Modifier.width(spacing))
-
-                        val seconds = secondsByPlayer ?: 0
-                        val minText = formatMinutes(seconds)
-                        Text(
-                            text = minText,
-                            fontFamily = inter,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "MIN",
-                            fontFamily = inter,
-                            color = SportsColors.Muted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.width(spacing))
-                        Text(
-                            text = pts.toString(),
-                            fontFamily = inter,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "PTS",
-                            fontFamily = inter,
-                            color = SportsColors.Muted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.width(spacing))
-                        Text(
-                            text = reb.toString(),
-                            fontFamily = inter,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "REB",
-                            fontFamily = inter,
-                            color = SportsColors.Muted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.width(spacing))
-                        Text(
-                            text = ast.toString(),
-                            fontFamily = inter,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "AST",
-                            fontFamily = inter,
-                            color = SportsColors.Muted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                    if (mode == PlayerCardMode.ON_COURT) {
+                        IconButton(
+                            enabled = canSubstitute,
+                            onClick = { onSubstitute(player.id) },
+                            modifier = Modifier.size(48.dp).semantics {
+                                contentDescription = "Substitute ${player.name}"
+                            }
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                                Icon(Icons.Default.ArrowDownward, contentDescription = null,
+                                    tint = if (canSubstitute) SportsColors.Red else SportsColors.Muted,
+                                    modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.ArrowUpward, contentDescription = null,
+                                    tint = if (canSubstitute) SportsColors.Green else SportsColors.Muted,
+                                    modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    } else {
+                        TextButton(enabled = canSubstitute, onClick = { onSubstitute(player.id) }) {
+                            Text("Add")
+                        }
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    TextButton(
-                        enabled = canSubstitute,
-                        onClick = { onSubstitute(player.id) }
-                    ) {
-                        Text(if (mode == PlayerCardMode.ON_COURT) "Swap" else "Add")
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("${formatMinutes(secondsByPlayer ?: 0)} MIN", "$pts PTS", "$reb REB", "$ast AST").forEach { stat ->
+                        Text(stat, fontFamily = inter, color = SportsColors.Muted,
+                            style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     }
                 }
             }
@@ -479,8 +405,9 @@ fun calculatePlayerBox(
         stl = playerEvents.count { it.type == EventType.STL },
         blk = playerEvents.count { it.type == EventType.BLK },
         tov = playerEvents.count { it.type == EventType.TOV },
-        pf = playerEvents.count { it.type == EventType.PF },
+        pf = playerEvents.count { it.type.isPersonalFoul() },
         foulsDrawn = playerEvents.count { it.type == EventType.PF_DRAWN },
+        shotsRejected = com.example.basketballtracker.features.livegame.domain.shotsRejectedByPlayer(events)[playerId] ?: 0,
 
         twom = twoMade,
         twoa = twoMade + twoMiss,

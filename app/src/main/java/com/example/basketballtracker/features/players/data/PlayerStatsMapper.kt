@@ -2,6 +2,8 @@ package com.example.basketballtracker.features.players.data
 
 import com.example.basketballtracker.core.data.db.entities.EventEntity
 import com.example.basketballtracker.core.data.db.entities.GameEntity
+import com.example.basketballtracker.features.livegame.data.toDomain
+import com.example.basketballtracker.features.livegame.domain.shotsRejectedByPlayer
 import com.example.basketballtracker.features.livegame.domain.EventType
 import com.example.basketballtracker.features.livegame.domain.computeSecondsPlayedForPlayer
 import com.example.basketballtracker.features.livegame.domain.computeSecondsPlayedForPlayerAfterEnd
@@ -16,7 +18,7 @@ fun buildPlayerGameStats(
 ): PlayerGameStats {
 
     val playerEvents = events.filter {
-        it.gameId == game.id && it.playerId == playerId && it.syncStatus != "PENDING_DELETE"
+        it.gameId == game.id && it.playerId == playerId && it.syncStatus !in setOf("PENDING_DELETE", "DELETED")
     }
     val filteredEvents = if (selectedPeriod == null) {
         playerEvents
@@ -68,8 +70,11 @@ fun buildPlayerGameStats(
         steals = filteredEvents.count { it.type == EventType.STL.name },
         blocks = filteredEvents.count { it.type == EventType.BLK.name },
         turnovers = filteredEvents.count { it.type == EventType.TOV.name },
-        pf = filteredEvents.count { it.type == EventType.PF.name },
+        pf = filteredEvents.count { it.type in setOf(EventType.PF.name, EventType.TECH_PLAYER.name) },
         foulsDrawn = filteredEvents.count { it.type == EventType.PF_DRAWN.name },
+        shotsRejected = shotsRejectedByPlayer(events.filter {
+            it.gameId == game.id && (selectedPeriod == null || it.period == selectedPeriod)
+        }.map { it.toDomain() })[playerId] ?: 0,
 
         twoMade = twoMade,
         twoMiss = twoMiss,
@@ -79,6 +84,7 @@ fun buildPlayerGameStats(
         ftMiss = ftMiss,
 
         shots = shots,
-        events = playerEvents
+        events = playerEvents,
+        gameEvents = events.filter { it.gameId == game.id && it.syncStatus !in setOf("PENDING_DELETE", "DELETED") }
     )
 }

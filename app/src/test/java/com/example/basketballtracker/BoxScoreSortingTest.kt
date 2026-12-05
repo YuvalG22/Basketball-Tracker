@@ -24,4 +24,10 @@ class BoxScoreSortingTest {
         assertEquals(listOf(base, other), sortBoxScoreRows(listOf(base, other), null, false))
         assertEquals(listOf(base, other), sortBoxScoreRows(listOf(other, base), "STL", false))
     }
+    @Test fun pirSortIncludesNegativeAndZeroValues() {
+        val negative = base.copy(pir = -2)
+        val zero = other.copy(pir = 0)
+        assertEquals(listOf(zero, negative), sortBoxScoreRows(listOf(negative, zero), "PIR", false))
+        assertEquals(listOf(negative, zero), sortBoxScoreRows(listOf(zero, negative), "PIR", true))
+    }
 }

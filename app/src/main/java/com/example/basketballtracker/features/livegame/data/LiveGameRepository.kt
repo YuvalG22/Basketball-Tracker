@@ -8,6 +8,8 @@ import com.example.basketballtracker.core.data.mapper.toUploadDto
 import com.example.basketballtracker.core.data.remote.events.EventApi
 import com.example.basketballtracker.core.data.remote.events.EventUploadDto
 import com.example.basketballtracker.features.livegame.domain.EventType
+import com.example.basketballtracker.features.livegame.domain.EventEdit
+import com.example.basketballtracker.features.livegame.domain.toEdit
 import com.example.basketballtracker.features.livegame.domain.LiveEvent
 import com.example.basketballtracker.features.livegame.domain.ShotMeta
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +26,10 @@ class LiveGameRepository(
     suspend fun getDraft(gameId: Long) = eventDao.getDraft(gameId)
     suspend fun saveDraft(gameId: Long, payload: String) = eventDao.saveDraft(gameId, payload)
     suspend fun clearDraft(gameId: Long) = eventDao.clearDraft(gameId)
+    suspend fun advancePendingAction(gameId: Long, expected: String?, events: List<EventEntity>, next: String?) {
+        eventDao.advancePendingAction(gameId, expected, events, next)
+        onChanged()
+    }
     suspend fun getEventBySyncKey(syncKey: String) = eventDao.getBySyncKey(syncKey)
 
     suspend fun recordEventWithDraft(event: EventEntity, payload: String) {
@@ -96,6 +102,25 @@ class LiveGameRepository(
         onChanged()
     }
 
+    suspend fun editAction(gameId: Long, edits: List<EventEdit>, quarterLengthSec: Int) {
+        val replacements = edits.filterNot { it.removed }.map { edit ->
+            edit.validate(quarterLengthSec)
+            val old = eventDao.getById(edit.id) ?: error("Event no longer exists.")
+            edit.validateChangesFrom(old.toDomain().toEdit())
+            old.copy(type = edit.type.name, playerId = edit.playerId, assistedByPlayerId = edit.assistedByPlayerId,
+                period = edit.period, clockSecRemaining = edit.clockSecRemaining,
+                shotX = edit.shotX, shotY = edit.shotY, shotDistance = edit.shotDistance, turnoverCause = edit.turnoverCause)
+        }
+        // Statistics count AST events, so adding an assist also creates its linked event.
+        val assists = replacements.filter { shot -> shot.type in EventEdit.madeFieldGoals.map { it.name } &&
+            shot.assistedByPlayerId != null && replacements.none { it.type == "AST" && it.playerId == shot.assistedByPlayerId }
+        }.map { shot -> shot.copy(id = 0, type = "AST", playerId = shot.assistedByPlayerId,
+            assistedByPlayerId = null, shotX = null, shotY = null, shotDistance = null,
+            sourceOrder = shot.sourceOrder ?: shot.id) }
+        eventDao.editAction(gameId, replacements, edits.filter { it.removed }.map { it.id }, assists)
+        onChanged()
+    }
+
     suspend fun undoLastReturning(gameId: Long): LiveEvent? {
         val result = eventDao.undoAction(gameId)?.toDomain()
         onChanged()
@@ -107,6 +132,7 @@ internal fun EventEntity.toDomain() = LiveEvent(
     syncStatus = syncStatus,
     id = id,
     actionGroupId = actionGroupId,
+    turnoverCause = turnoverCause,
     sourceOrder = sourceOrder ?: id,
     orderKey = remoteId ?: id.toString().padStart(20, '0'),
     gameId = gameId,

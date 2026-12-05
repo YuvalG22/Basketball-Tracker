@@ -26,7 +26,8 @@ class SyncManager(
     private val rosterApi: RosterApi,
     private val eventApi: EventApi,
     private val statsApi: StatsApi,
-    private val database: AppDatabase? = null
+    private val database: AppDatabase? = null,
+    private val lock: Mutex = syncLock
 ) {
     companion object { private val syncLock = Mutex() }
     private var protocolVerified = false
@@ -40,11 +41,11 @@ class SyncManager(
 
     // Frequent live-game triggers coalesce instead of accumulating queued requests.
     suspend fun syncPending() {
-        if (!syncLock.tryLock()) return
-        try { checkProtocol(); upload() } finally { syncLock.unlock() }
+        if (!lock.tryLock()) return
+        try { checkProtocol(); upload() } finally { lock.unlock() }
     }
 
-    suspend fun synchronize() = syncLock.withLock {
+    suspend fun synchronize() = lock.withLock {
         checkProtocol()
         upload()
         download()
@@ -162,9 +163,9 @@ class SyncManager(
             val uploads = current.map { e ->
                 val player = e.playerId?.let { playerDao.getPlayerById(it)?.remoteId ?: error("Player upload pending") }
                 val assist = e.assistedByPlayerId?.let { playerDao.getPlayerById(it)?.remoteId ?: error("Assist player upload pending") }
-                EventUploadDto(e.id, e.gameId, e.playerId, e.assistedByPlayerId, gameId, player, assist,
+                EventUploadDto(e.sourceOrder ?: e.id, e.gameId, e.playerId, e.assistedByPlayerId, gameId, player, assist,
                     e.type, e.period, e.clockSecRemaining, e.createdAt, e.teamScoreAtEvent, e.opponentScoreAtEvent,
-                    e.shotX, e.shotY, e.shotDistance, syncKey = e.syncKey, actionGroupId = e.actionGroupId, expectedGameVersion = game.serverVersion)
+                    e.shotX, e.shotY, e.shotDistance, syncKey = e.syncKey, actionGroupId = e.actionGroupId, expectedGameVersion = game.serverVersion, turnoverCause = e.turnoverCause)
             }
             eventDao.markUploading(current.map { it.id })
             val responses = eventApi.uploadEvents(uploads)
@@ -181,6 +182,11 @@ class SyncManager(
         }
         // Do this after uploads too: Undo may happen while an HTTP request is in flight.
         for (events in eventDao.getPendingDeleteEvents().groupBy { it.actionGroupId ?: it.syncKey }.values) attempt {
+            // Keep the previous cloud action until its edited replacement is acknowledged.
+            val pending = eventDao.getPendingEvents()
+            if (events.first().actionGroupId != null && pending.any {
+                it.gameId == events.first().gameId && it.actionGroupId == events.first().actionGroupId
+            }) return@attempt
             val response = eventApi.deleteEvents(events.map {
                 val game = gameDao.getById(it.gameId)
                 EventDeleteDto(it.syncKey, it.remoteId, game?.remoteId, game?.serverVersion)
@@ -244,7 +250,7 @@ class SyncManager(
                     shotX = e.shot_x, shotY = e.shot_y, shotDistance = e.shot_distance, remoteId = e.id,
                     syncStatus = if (e.is_deleted) "DELETED" else "SYNCED",
                     syncKey = old?.syncKey ?: e.sync_key ?: java.util.UUID.randomUUID().toString(),
-                    serverVersion = e.server_version, actionGroupId = e.action_group_id, sourceOrder = e.local_id ?: old?.sourceOrder)
+                    serverVersion = e.server_version, actionGroupId = e.action_group_id, turnoverCause = e.turnover_cause, sourceOrder = e.local_id ?: old?.sourceOrder)
             })
             // The complete snapshot also recovers hard deletions made by legacy servers.
             val eventIds = events.map { it.id }.toHashSet()

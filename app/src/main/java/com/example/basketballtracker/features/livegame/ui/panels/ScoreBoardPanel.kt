@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PauseCircleOutline
 import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.basketballtracker.features.livegame.domain.EventType
 import com.example.basketballtracker.features.livegame.domain.GameClock
 import com.example.basketballtracker.features.livegame.domain.ShotMeta
@@ -97,114 +101,124 @@ fun ScoreBoardPanel(
     onAdjustPeriod: (Int) -> Unit,
     homeFouls: Int,
     awayFouls: Int,
-    modifier: Modifier
+    modifier: Modifier,
+    hasError: Boolean = false,
 ) {
     Card(
         modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(0.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1.5f)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                ClockControls(
-                    clock = clock,
-                    onToggleClock = onToggleClock,
-                    onNextQuarter = onNextQuarter,
-                    enabled = enabled && !isEnded
-                )
-            }
-            Box(
-                modifier = Modifier.weight(2f),
-                contentAlignment = Alignment.Center
-            ) {
-                ScoreBoard(
-                    clock = clock,
-                    teamScore = teamScore,
-                    opponentName = opponentName,
-                    opponentScore = opponentScore,
-                    isHomeGame = isHomeGame,
-                    adjustClock = adjustClock,
-                    onAdjustPeriod = onAdjustPeriod,
-                    homeFouls = homeFouls,
-                    awayFouls = awayFouls,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1.5f)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End
+        ScoreBoard(
+            clock = clock,
+            teamScore = teamScore,
+            opponentName = opponentName,
+            opponentScore = opponentScore,
+            isHomeGame = isHomeGame,
+            adjustClock = adjustClock,
+            onAdjustPeriod = onAdjustPeriod,
+            homeFouls = homeFouls,
+            awayFouls = awayFouls,
+            centerContent = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    var menuExpanded by remember { mutableStateOf(false) }
-                    var showEndDialog by remember { mutableStateOf(false) }
-                    Box() {
-                        IconButton(onClick = { menuExpanded = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Scoreboard menu"
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+                            CloudStatusIcon(hasError)
                         }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(4.dp),
-                            tonalElevation = 8.dp,
-                            shadowElevation = 12.dp,
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("End Game", color = MaterialTheme.colorScheme.error)
-                                    }
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    showEndDialog = true
-                                },
-                            )
-
+                        ScoreBoardClock(clock, adjustClock, onAdjustPeriod)
+                        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+                            ScoreBoardMenu(onEndGame)
                         }
                     }
-                    if (showEndDialog) {
-                        AlertDialog(
-                            onDismissRequest = { showEndDialog = false },
-                            title = { Text("End game?") },
-                            text = { Text("Are you sure you want to end the game? You won’t be able to continue recording events.") },
-                            confirmButton = {
-                                Button(
-                                    onClick = {
-                                        showEndDialog = false
-                                        onEndGame()
-                                    }
-                                ) { Text("End") }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { showEndDialog = false }) { Text("Cancel") }
-                            }
+                    if (clock.secRemaining <= 0 && !clock.isRunning && !isEnded) {
+                        NextPeriodButton(
+                            onClick = onNextQuarter,
+                            enabled = enabled,
+                            modifier = Modifier.width(144.dp),
+                        )
+                    } else {
+                        ClockToggleButton(
+                            isRunning = clock.isRunning,
+                            onClick = onToggleClock,
+                            enabled = enabled && !isEnded && clock.secRemaining > 0,
+                            modifier = Modifier.width(144.dp),
                         )
                     }
                 }
-            }
+            },
+        )
+    }
+}
+
+@Composable
+fun CloudStatusIcon(hasError: Boolean) {
+    Icon(
+        imageVector = if (hasError) Icons.Outlined.CloudUpload else Icons.Outlined.CloudDone,
+        contentDescription = if (hasError) "Error present" else "No errors",
+        tint = if (hasError) MaterialTheme.colorScheme.error else SportsColors.Green,
+        modifier = Modifier.size(24.dp),
+    )
+}
+
+@Composable
+private fun ScoreBoardMenu(onEndGame: () -> Unit) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    var showEndDialog by remember { mutableStateOf(false) }
+    Box() {
+        IconButton(onClick = { menuExpanded = true }) {
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = "Scoreboard menu"
+            )
         }
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(4.dp),
+            tonalElevation = 8.dp,
+            shadowElevation = 12.dp,
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("End Game", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                onClick = {
+                    menuExpanded = false
+                    showEndDialog = true
+                },
+            )
+
+        }
+    }
+    if (showEndDialog) {
+        AlertDialog(
+            onDismissRequest = { showEndDialog = false },
+            title = { Text("End game?") },
+            text = { Text("Are you sure you want to end the game? You won’t be able to continue recording events.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showEndDialog = false
+                        onEndGame()
+                    }
+                ) { Text("End") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 
@@ -220,6 +234,8 @@ fun LeftAnimatedScore(score: Int) {
         Text(
             text = target.toString(),
             style = MaterialTheme.typography.displayLarge,
+            fontSize = 64.sp,
+            lineHeight = 72.sp,
             textAlign = TextAlign.End,
             fontWeight = FontWeight.Bold
         )
@@ -238,6 +254,8 @@ fun RightAnimatedScore(score: Int) {
         Text(
             text = target.toString(),
             style = MaterialTheme.typography.displayLarge,
+            fontSize = 64.sp,
+            lineHeight = 72.sp,
             textAlign = TextAlign.Start,
             fontWeight = FontWeight.Bold
         )
@@ -254,37 +272,35 @@ fun ScoreBoard(
     adjustClock: (Int) -> Unit,
     onAdjustPeriod: (Int) -> Unit,
     homeFouls: Int,
-    awayFouls: Int
+    awayFouls: Int,
+    centerContent: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        VerticalDivider(
-            modifier = Modifier.height(48.dp),
-            thickness = 1.dp,
-            color = SportsColors.Text.copy(alpha = 0.2f)
-        )
         LeftTeamScore(
-            if (isHomeGame) "AFEKA" else opponentName.uppercase(LocalLocale.current.platformLocale),
-            if (isHomeGame) teamScore else opponentScore,
-            fouls = if (isHomeGame) homeFouls else awayFouls,
+            "AFEKA",
+            teamScore,
+            fouls = homeFouls,
+            label = if (isHomeGame) "HOME" else "AWAY",
         )
-        ScoreBoardClock(
-            clock = clock,
-            adjustClock = adjustClock,
-            onAdjustPeriod = onAdjustPeriod
-        )
+        if (centerContent != null) {
+            centerContent()
+        } else {
+            ScoreBoardClock(
+                clock = clock,
+                adjustClock = adjustClock,
+                onAdjustPeriod = onAdjustPeriod,
+            )
+        }
         RightTeamScore(
-            if (isHomeGame) opponentName.uppercase(LocalLocale.current.platformLocale) else "AFEKA",
-            if (isHomeGame) opponentScore else teamScore,
-            fouls = if (isHomeGame) awayFouls else homeFouls,
-        )
-        VerticalDivider(
-            modifier = Modifier.height(48.dp),
-            thickness = 1.dp,
-            color = SportsColors.Text.copy(alpha = 0.2f)
+            opponentName.uppercase(LocalLocale.current.platformLocale),
+            opponentScore,
+            fouls = awayFouls,
+            label = if (isHomeGame) "AWAY" else "HOME",
         )
     }
 }
@@ -307,8 +323,10 @@ fun ScoreBoardClock(
     ) {
         Text(
             formatClock(clock.secRemaining),
-            modifier = Modifier.width(85.dp),
+            modifier = Modifier.width(120.dp),
             style = MaterialTheme.typography.headlineMedium,
+            fontSize = 36.sp,
+            lineHeight = 42.sp,
             fontFamily = Monospace,
             fontWeight = FontWeight.ExtraBold,
             color = if (!clock.isRunning && clock.secRemaining < 600) {
@@ -324,6 +342,8 @@ fun ScoreBoardClock(
         Text(
             "${periodLabel(clock.period)} | ${if (clock.isRunning) "Running" else "Paused"}",
             style = MaterialTheme.typography.titleSmall,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
             textAlign = TextAlign.Center,
             color = SportsColors.Muted,
         )
@@ -351,27 +371,36 @@ fun ClockControls(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ClockToggleButton(clock.isRunning, onToggleClock, enabled, Modifier.weight(1f))
-        NextPeriodButton(
-            onClick = onNextQuarter,
-            enabled = enabled && !clock.isRunning)
+        if (clock.secRemaining <= 0 && !clock.isRunning) {
+            NextPeriodButton(onNextQuarter, enabled, Modifier.weight(1f))
+        } else {
+            ClockToggleButton(
+                clock.isRunning, onToggleClock,
+                enabled && clock.secRemaining > 0, Modifier.weight(1f),
+            )
+        }
     }
 }
 
 @Composable
-fun RowScope.RightTeamScore(name: String, score: Int, fouls: Int) {
+fun RowScope.RightTeamScore(name: String, score: Int, fouls: Int, label: String) {
     Row(
         modifier = Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RightAnimatedScore(score)
-        Spacer(modifier = Modifier.width(16.dp))
+        Box(Modifier.width(128.dp), contentAlignment = Alignment.CenterEnd) {
+            RightAnimatedScore(score)
+        }
+        Spacer(modifier = Modifier.width(8.dp))
         Column(
-            horizontalAlignment = Alignment.Start,
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.End,
         ) {
             Text(
-                "AWAY",
+                label,
                 style = MaterialTheme.typography.bodySmall,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontFamily = inter,
                 fontWeight = FontWeight.Black,
                 color = SportsColors.Muted,
@@ -379,8 +408,12 @@ fun RowScope.RightTeamScore(name: String, score: Int, fouls: Int) {
             Text(
                 name,
                 style = MaterialTheme.typography.titleLarge,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
                 fontFamily = inter,
                 fontWeight = FontWeight.Black,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -391,18 +424,21 @@ fun RowScope.RightTeamScore(name: String, score: Int, fouls: Int) {
 }
 
 @Composable
-fun RowScope.LeftTeamScore(name: String, score: Int, fouls: Int) {
+fun RowScope.LeftTeamScore(name: String, score: Int, fouls: Int, label: String) {
     Row(
         modifier = Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.End,
     ) {
         Column(
-            horizontalAlignment = Alignment.End,
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start,
         ) {
             Text(
-                "HOME",
+                label,
                 style = MaterialTheme.typography.bodySmall,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontFamily = inter,
                 fontWeight = FontWeight.Black,
                 color = SportsColors.Muted,
@@ -410,8 +446,12 @@ fun RowScope.LeftTeamScore(name: String, score: Int, fouls: Int) {
             Text(
                 name,
                 style = MaterialTheme.typography.titleLarge,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
                 fontFamily = inter,
                 fontWeight = FontWeight.Black,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Start,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -420,8 +460,10 @@ fun RowScope.LeftTeamScore(name: String, score: Int, fouls: Int) {
                 fouls = fouls,
             )
         }
-        Spacer(modifier = Modifier.width(16.dp))
-        LeftAnimatedScore(score)
+        Spacer(modifier = Modifier.width(8.dp))
+        Box(Modifier.width(128.dp), contentAlignment = Alignment.CenterStart) {
+            LeftAnimatedScore(score)
+        }
     }
 }
 

@@ -56,6 +56,14 @@ class RecordingWithoutUiTest {
         withTimeout(5000) { vm.saving.first { !it } }
     }
 
+    @Test fun explicitClockStateIsIdempotentWithoutRendering() = exercise { db, game, vm, main ->
+        main { vm.setClockRunning(true); vm.setClockRunning(true) }
+        withTimeout(5000) { db.gameDao().observeGame(game).first { it?.isClockRunning == true } }
+        main { vm.setClockRunning(false); vm.setClockRunning(false) }
+        withTimeout(5000) { db.gameDao().observeGame(game).first { it?.isClockRunning == false } }
+        assertFalse(db.gameDao().getById(game)!!.isClockRunning)
+    }
+
     @Test fun consecutiveActionsUseSavedScoresAndLineupsWithoutRendering() = exercise { db, game, vm, main ->
         repeat(2) {
             main {
@@ -65,6 +73,7 @@ class RecordingWithoutUiTest {
             saved(vm)
         }
         main { vm.addEvent(EventType.OPP_THREE_MADE) }; saved(vm)
+        main { vm.confirmOpponentMadeShot(false) }; saved(vm)
         main { vm.addEvent(EventType.TWO_MADE) }; saved(vm)
         assertEquals(setOf(2L, 3L, 4L, 5L), vm.pendingMadeShot.value!!.eligibleIds)
         main { vm.confirmMadeShot(2) }; saved(vm)
@@ -80,7 +89,7 @@ class RecordingWithoutUiTest {
     }
 
     @Test fun foulLimitAndFailedFollowUpRemainSafeWithoutRendering() = exercise { db, game, vm, main ->
-        repeat(5) { main { vm.addEvent(EventType.PF) }; saved(vm) }
+        repeat(5) { main { vm.addEvent(EventType.PF) }; saved(vm); main { vm.cancelFoulFlow() }; saved(vm) }
         main { vm.addEvent(EventType.FT_MADE) }; saved(vm)
         assertEquals(0, db.eventDao().getEvents(game).count { it.type == "FT_MADE" })
         main { vm.selectPlayer(2); vm.addEvent(EventType.TWO_MISS) }; saved(vm)

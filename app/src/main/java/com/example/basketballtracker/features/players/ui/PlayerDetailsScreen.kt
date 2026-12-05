@@ -201,7 +201,8 @@ fun PlayerHeader(player: PlayerEntity, averages: PlayerAverages, gamesCount: Int
             HorizontalDivider(color = SportsColors.Line)
             StatStrip(listOf("SPG" to String.format("%.1f", averages.spg),
                 "BPG" to String.format("%.1f", averages.bpg),
-                "TPG" to String.format("%.1f", averages.tpg)))
+                "TPG" to String.format("%.1f", averages.tpg),
+                "PIR" to String.format("%.1f", averages.pir)))
         }
     }
 }
@@ -234,7 +235,7 @@ fun PlayerGameCard(game: PlayerGameStats, onClick: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             HorizontalDivider(color = SportsColors.Line)
             val stats = listOf("PTS" to game.points.toString(), "REB" to game.rebounds.toString(),
-                "AST" to game.assists.toString())
+                "AST" to game.assists.toString(), "PIR" to game.pir.toString())
             StatStrip(if (isPhone) stats else listOf("MIN" to formatMinutes(game.secondsPlayed)) +
                 stats + listOf("STL" to game.steals.toString(), "BLK" to game.blocks.toString()))
         }
@@ -256,7 +257,7 @@ fun GameStatsBottomSheet(
         buildPlayerGameStats(
             playerId = playerId,
             game = game.game,
-            events = game.events,
+            events = game.gameEvents,
             selectedPeriod = selectedPeriod
         )
     }
@@ -536,6 +537,8 @@ fun SheetStatsRows(stats: PlayerGameStats) {
         ))
         StatPairs(listOf(
             "Minutes" to formatMinutes(stats.secondsPlayed), "Fouls" to stats.pf.toString(),
+            "PIR" to stats.pir.toString(),
+            "Shots rejected" to stats.shotsRejected.toString(),
             "Fouls drawn" to stats.foulsDrawn.toString(),
             "Off. rebounds" to stats.rebOff.toString(), "Def. rebounds" to stats.rebDef.toString(),
             "Steals" to stats.steals.toString(), "Blocks" to stats.blocks.toString(),
