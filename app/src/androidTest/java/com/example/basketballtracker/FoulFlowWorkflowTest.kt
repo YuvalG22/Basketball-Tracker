@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,6 +36,7 @@ class FoulFlowWorkflowTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var db: AppDatabase
     private val store = ViewModelStore()
+    private val viewModelJobs = mutableListOf<Job>()
     private var activeVm by mutableStateOf<LiveGameViewModel?>(null)
     private val vm get() = checkNotNull(activeVm)
     private var gameId = 0L
@@ -47,7 +50,7 @@ class FoulFlowWorkflowTest {
         LiveGameRepository(db.eventDao(), db.gameDao(), db.playerDao(), offline()),
         GamesRepository(db.gameDao(), offline()),
         SyncManager(db.gameDao(), db.playerDao(), db.rosterDao(), db.eventDao(), db.playerSeasonStatsDao(),
-            offline(), offline(), offline(), offline(), offline()), gameId, players)
+            offline(), offline(), offline(), offline(), offline()), gameId, players).also { viewModelJobs += it.viewModelScope.coroutineContext[Job]!! }
 
     @Before fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -63,6 +66,7 @@ class FoulFlowWorkflowTest {
 
     @After fun tearDown() {
         compose.runOnUiThread { store.clear() }
+        runBlocking { viewModelJobs.forEach { it.join() } }
         db.close()
     }
 
@@ -70,18 +74,18 @@ class FoulFlowWorkflowTest {
         compose.setContent { BasketballTrackerTheme {
             Box(Modifier.width(width.dp)) { LiveRecordingContent(vm, {}) }
         } }
-        compose.waitUntil(5000) { vm.ui.value.events.size == 5 }
+        compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
         compose.runOnIdle { vm.selectPlayer(1) }
     }
 
     private fun step(action: () -> Unit) {
         compose.runOnIdle(action)
-        compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } }
     }
     private fun restart() {
         val flow = vm.pendingFoulFlow.value
         compose.runOnUiThread { activeVm = newViewModel(); store.put("live", vm) }
-        compose.waitUntil(5000) { vm.pendingFoulFlow.value == flow && vm.ui.value.events.isNotEmpty() }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingFoulFlow.value == flow && vm.ui.value.events.isNotEmpty() }
     }
 
     @Test fun bothTeamsCountsAndFinalMissRebounds() {
@@ -99,7 +103,7 @@ class FoulFlowWorkflowTest {
             if (opponentFoul) {
                 compose.onNodeWithText("Who is shooting?").assertDoesNotExist()
                 compose.onNodeWithText("Change shooter").performClick()
-                compose.waitUntil(5000) { !vm.saving.value && vm.pendingFoulFlow.value?.stage == FoulStage.SHOOTER }
+                compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingFoulFlow.value?.stage == FoulStage.SHOOTER }
                 step { vm.chooseFreeThrowShooter(3) }
             }
             val finalMiss = count != 1
@@ -145,12 +149,13 @@ class FoulFlowWorkflowTest {
         assertFalse(vm.ui.value.clock.isRunning)
         runBlocking { db.openHelper.writableDatabase.execSQL("""CREATE TRIGGER fail_ft BEFORE INSERT ON events
             WHEN NEW.type = 'FT_MADE' BEGIN SELECT RAISE(ABORT, 'Injected failure'); END""") }
-        step { vm.recordFreeThrow(true, 0) }
+        compose.runOnIdle { vm.recordFreeThrow(true, 0) }
+        compose.waitUntil(5000) { vm.saveFailed.value }
         assertNotNull(vm.error.value)
-        assertEquals(initial, vm.pendingFoulFlow.value)
+        assertEquals(initial.copy(completed = 1), vm.pendingFoulFlow.value)
         assertEquals(7, runBlocking { db.eventDao().getEvents(gameId).size })
         runBlocking { db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_ft") }
-        step { vm.recordFreeThrow(true, 0); vm.recordFreeThrow(true, 0) }
+        step { vm.retrySaving() }
         restart()
         assertEquals(1, vm.pendingFoulFlow.value!!.completed)
         step { vm.recordFreeThrow(true, 0) } // stale attempt cannot be submitted again
@@ -162,7 +167,7 @@ class FoulFlowWorkflowTest {
         compose.waitUntil(5000) { vm.ui.value.events.size == 7 }
         assertEquals(0, computeTeamScore(vm.ui.value.events))
         step { vm.undoLast() }
-        compose.waitUntil(5000) { vm.ui.value.events.size == 5 }
+        compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
         step { vm.selectPlayer(1); vm.addEvent(EventType.PF) }
         step { vm.chooseFoulKind(false) }
         step { vm.chooseFreeThrowCount(0) }

@@ -37,10 +37,10 @@
       </SelectionState>
       <SelectionState runConfigName="unitTest">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-02T08:25:57.464643Z">
+        <DropdownSelection timestamp="2026-12-05T12:46:38.162783100Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="PhysicalDevice" identifier="serial=R52TC06DTNF" />
+              <DeviceId pluginId="Wireless" identifier="serviceName=adb-R52TC06DTNF-V4YCig" />
             </handle>
           </Target>
         </DropdownSelection>

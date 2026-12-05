@@ -9,13 +9,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -107,7 +110,8 @@ fun ScoreBoardPanel(
     Card(
         modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(0.dp),
+        shape = RoundedCornerShape(4.dp),
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
     ) {
         ScoreBoard(
             clock = clock,
@@ -276,11 +280,16 @@ fun ScoreBoard(
     centerContent: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .heightIn(min = 112.dp)
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Box(
+            Modifier.width(10.dp).fillMaxHeight().background(SportsColors.Green)
+        )
         LeftTeamScore(
             "AFEKA",
             teamScore,
@@ -301,6 +310,9 @@ fun ScoreBoard(
             opponentScore,
             fouls = awayFouls,
             label = if (isHomeGame) "AWAY" else "HOME",
+        )
+        Box(
+            Modifier.width(10.dp).fillMaxHeight().background(Color(0xFF8185F5))
         )
     }
 }

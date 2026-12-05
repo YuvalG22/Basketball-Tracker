@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.example.basketballtracker.core.data.db.entities.PlayerEntity
-import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceButton
+import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceGrid
 import com.example.basketballtracker.features.livegame.ui.components.PickerActionButton
 import com.example.basketballtracker.features.livegame.ui.components.SavingIndicator
 import com.example.basketballtracker.ui.theme.SportsColors
@@ -32,15 +32,14 @@ fun TurnoverPickerDialog(
         containerColor = SportsColors.Surface,
         titleContentColor = SportsColors.Text,
         textContentColor = SportsColors.Text,
-        title = { Text(if (pending.choosingStealer) "Who stole the ball?" else "Turnover") },
+        title = { Text(if (pending.choosingStealer) "Who stole the ball?" else "Turnover",
+            style = if (pending.choosingStealer) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                verticalArrangement = Arrangement.spacedBy(if (pending.choosingStealer) 4.dp else 10.dp)) {
                 if (pending.choosingStealer) {
                     if (players.isEmpty()) Text("No players on court")
-                    players.forEach { player ->
-                        PlayerChoiceButton(player, onClick = { onStealer(player.id) }, enabled = !saving)
-                    }
+                    PlayerChoiceGrid(players, onStealer, enabled = !saving)
                 } else {
                     Text("What caused the turnover?")
                     PickerActionButton("Steal", onClick = { onCause(TurnoverCause.STEAL) }, enabled = !saving)

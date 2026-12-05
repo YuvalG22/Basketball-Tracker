@@ -73,6 +73,7 @@ class GameSeasonPersistenceTest {
             val api = object : GameApi {
                 override suspend fun uploadGame(game: GameUploadDto) = GameUploadResponse("new-game")
                 override suspend fun updateGame(remoteId: String, body: GameUploadDto) = GameUploadResponse(remoteId)
+                override suspend fun heartbeat(remoteId: String, body: LiveHeartbeat) = Unit
                 override suspend fun updateGameScore(body: GameScoreUpdateDto) = Unit
                 override suspend fun getGames(includeDeleted: Boolean) = emptyList<GameRemoteDto>()
                 override suspend fun deleteGameFromCloud(remoteId: String) = Unit

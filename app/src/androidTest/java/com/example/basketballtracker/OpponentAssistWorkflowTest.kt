@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,6 +36,7 @@ class OpponentAssistWorkflowTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var db: AppDatabase
     private val store = ViewModelStore()
+    private val viewModelJobs = mutableListOf<Job>()
     private var activeVm by mutableStateOf<LiveGameViewModel?>(null)
     private val vm get() = checkNotNull(activeVm)
     private var gameId = 0L
@@ -46,7 +49,7 @@ class OpponentAssistWorkflowTest {
         LiveGameRepository(db.eventDao(), db.gameDao(), db.playerDao(), offline()),
         GamesRepository(db.gameDao(), offline()),
         SyncManager(db.gameDao(), db.playerDao(), db.rosterDao(), db.eventDao(), db.playerSeasonStatsDao(),
-            offline(), offline(), offline(), offline(), offline()), gameId, players)
+            offline(), offline(), offline(), offline(), offline()), gameId, players).also { viewModelJobs += it.viewModelScope.coroutineContext[Job]!! }
 
     @Before fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -62,6 +65,7 @@ class OpponentAssistWorkflowTest {
 
     @After fun tearDown() {
         compose.runOnUiThread { store.clear() }
+        runBlocking { viewModelJobs.forEach { it.join() } }
         db.close()
     }
 
@@ -69,18 +73,18 @@ class OpponentAssistWorkflowTest {
         compose.setContent { BasketballTrackerTheme {
             Box(Modifier.width(width.dp)) { LiveRecordingContent(vm, {}) }
         } }
-        compose.waitUntil(5000) { vm.ui.value.events.size == 5 }
+        compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
         compose.runOnIdle { vm.selectPlayer(1) }
     }
 
 
     private fun settled(count: Int) = compose.waitUntil(5000) {
-        !vm.saving.value && vm.pendingMadeShot.value == null && vm.ui.value.events.size == count
+        !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingMadeShot.value == null && vm.ui.value.events.size == count
     }
 
     private fun made(type: EventType) {
         compose.runOnIdle { vm.addEvent(type, shotMeta = ShotMeta(7.5f, 3f, 1.425f)) }
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingMadeShot.value != null }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingMadeShot.value != null }
         compose.onNodeWithText("Assisted?").assertIsDisplayed()
         assertEquals(5, vm.ui.value.events.size)
     }
@@ -133,18 +137,19 @@ class OpponentAssistWorkflowTest {
         assertNull(runBlocking { db.eventDao().getDraft(gameId) })
     }
 
-    @Test fun failedAssistSaveRollsBackShotKeepsChoiceAndRetriesOnce() {
+    @Test fun failedAssistSaveKeepsPreviewAndRetriesOnce() {
         show()
         made(EventType.OPP_TWO_MADE)
         runBlocking { db.openHelper.writableDatabase.execSQL("""CREATE TRIGGER fail_opponent_assist BEFORE INSERT ON events
             WHEN NEW.type = 'OPP_AST' BEGIN SELECT RAISE(ABORT, 'Injected failure'); END""") }
         compose.onNodeWithText("Yes", substring = false).performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.error.value?.startsWith("Could not") == true }
+        compose.waitUntil(5000) { vm.saveFailed.value }
         assertEquals(5, runBlocking { db.eventDao().getEvents(gameId).size })
-        assertNotNull(vm.pendingMadeShot.value)
+        assertNull(vm.pendingMadeShot.value)
+        assertEquals(7, vm.ui.value.events.size)
         assertNotNull(runBlocking { db.eventDao().getDraft(gameId) })
         runBlocking { db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_opponent_assist") }
-        compose.onNodeWithText("Yes", substring = false).performClick()
+        compose.onNodeWithText("Retry saving").performClick()
         settled(7)
         assertEquals(1, vm.ui.value.events.count { it.type == EventType.OPP_AST })
         compose.runOnIdle { vm.deleteAction(vm.ui.value.events.last().id) }

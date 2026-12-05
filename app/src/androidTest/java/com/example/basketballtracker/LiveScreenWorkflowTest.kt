@@ -89,7 +89,7 @@ class LiveScreenWorkflowTest {
             compose.runOnIdle { vm.toggleClock() }
             compose.waitUntil(5000) { vm.ui.value.clock.isRunning }
             compose.onNodeWithText("Opponent Foul").performScrollTo().performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
             val foul = vm.ui.value.events.last()
             assertEquals(EventType.OPP_PF, foul.type)
             assertNull(foul.playerId)
@@ -105,9 +105,9 @@ class LiveScreenWorkflowTest {
             compose.onNodeWithText("Normal foul").performClick()
             compose.onNodeWithText("Who drew the foul?").assertIsDisplayed()
             compose.onNodeWithText("#2 Player 2").performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulDrawn.value == null && vm.ui.value.events.size == 7 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulDrawn.value == null && vm.ui.value.events.size == 7 }
             compose.onNodeWithText("No free throws").performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulFlow.value == null }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulFlow.value == null }
             val drawn = vm.ui.value.events.last()
             assertEquals(EventType.PF_DRAWN, drawn.type)
             assertEquals(2L, drawn.playerId)
@@ -117,19 +117,19 @@ class LiveScreenWorkflowTest {
             assertEquals(1, computeBoxByPlayer(vm.ui.value.events, 600, 1, vm.ui.value.clock.secRemaining)[2L]?.foulsDrawn)
             assertEquals(0, computeBoxByPlayer(vm.ui.value.events, 600, 1, vm.ui.value.clock.secRemaining)[2L]?.pf)
             compose.runOnIdle { vm.undoLast() }
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
             // Other actions leave the clock running; our fouls stop it too.
             compose.runOnIdle { vm.selectPlayer(1); vm.toggleClock() }
             compose.waitUntil(5000) { vm.ui.value.clock.isRunning }
             compose.onNodeWithText("Turnover").performScrollTo().performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value != null }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value != null }
             compose.onNodeWithText("Other", substring = false).performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
             assertTrue(vm.ui.value.clock.isRunning)
             compose.runOnIdle { vm.undoLast() }
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
             compose.onNodeWithText("Personal Foul", substring = false).performScrollTo().performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
             val teamFoul = vm.ui.value.events.last()
             assertEquals(EventType.PF, teamFoul.type)
             assertFalse(vm.ui.value.clock.isRunning)
@@ -140,17 +140,17 @@ class LiveScreenWorkflowTest {
                 } == true
             } }
             compose.onNodeWithText("Cancel remaining steps").performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulFlow.value == null }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulFlow.value == null }
             compose.runOnIdle { vm.undoLast() }
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
             assertFalse(vm.ui.value.clock.isRunning)
             if (width < 1100) compose.onNodeWithText("Roster").assertExists()
             compose.runOnIdle { vm.selectPlayer(1); vm.addEvent(EventType.TWO_MADE, shotMeta = ShotMeta(7f, 3f, 3f)) }
-            compose.waitUntil(5000) { vm.pendingMadeShot.value != null && !vm.saving.value }
+            compose.waitUntil(5000) { vm.pendingMadeShot.value != null && !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } }
             compose.onNodeWithText("Assist?").assertIsDisplayed()
             val pending = vm.pendingMadeShot.value!!
             compose.onNodeWithText("#2  Player 2").performClick()
-            compose.waitUntil(5000) { vm.pendingMadeShot.value == null && !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 7 }
+            compose.waitUntil(5000) { vm.pendingMadeShot.value == null && !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 7 }
             assertEquals(2, computeTeamScore(vm.ui.value.events))
             val recorded = vm.ui.value.events.filter { it.type == EventType.TWO_MADE || it.type == EventType.AST }
             assertEquals(2, recorded.size)
@@ -160,18 +160,18 @@ class LiveScreenWorkflowTest {
                 // Tablet play by play is visible in the right panel.
                 compose.onNodeWithText("Game Events").assertDoesNotExist()
                 compose.runOnIdle { vm.undoLast() }
-                compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
+                compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
                 assertEquals(0, computeTeamScore(vm.ui.value.events))
                 return
             }
             compose.runOnIdle { vm.addEvent(EventType.OPP_PF) }
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 8 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 8 }
             assertFalse(vm.ui.value.clock.isRunning)
             val laterFoul = vm.ui.value.events.last().id
             compose.onNodeWithText("Normal foul").performClick()
             compose.onNodeWithText("Skip player").performClick()
             compose.onNodeWithText("No free throws").performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulDrawn.value == null }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.pendingFoulDrawn.value == null }
             compose.onNodeWithText("Game Events").performClick()
             compose.onNodeWithTag("action-feed").performScrollToNode(hasContentDescription("Edit event ${recorded.first().id}"))
             compose.onNodeWithContentDescription("Edit event ${recorded.first().id}").performClick()
@@ -189,18 +189,18 @@ class LiveScreenWorkflowTest {
                 WHEN NEW.type = 'AST' AND NEW.syncStatus = 'PENDING_DELETE'
                 BEGIN SELECT RAISE(ABORT, 'Injected failure'); END""") }
             compose.onNodeWithText("Delete", useUnmergedTree = true).performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.error.value != null }
+            compose.waitUntil(5000) { vm.saveFailed.value }
             compose.onNodeWithText("Delete event?").assertExists()
             assertEquals(8, vm.ui.value.events.size)
             runBlocking { db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_ui_delete") }
-            compose.onNodeWithText("Delete", useUnmergedTree = true).performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
+            compose.onNodeWithText("Retry saving").performClick()
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 6 }
             assertTrue(vm.ui.value.events.any { it.id == laterFoul })
             assertEquals(0, computeTeamScore(vm.ui.value.events))
             compose.runOnIdle { vm.deleteAction(laterFoul) }
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.events.size == 5 }
             compose.runOnIdle { vm.substitute(1, 6) }
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && 6L in computeOnCourtIds(vm.ui.value.events) }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && 6L in computeOnCourtIds(vm.ui.value.events) }
             assertFalse(1L in computeOnCourtIds(vm.ui.value.events))
             val swap = vm.ui.value.events.last().let { last ->
                 vm.ui.value.events.first { it.actionGroupId == last.actionGroupId && it.actionGroupId != null }
@@ -208,7 +208,7 @@ class LiveScreenWorkflowTest {
             compose.onNodeWithContentDescription("Edit event ${swap.id}").performClick()
             compose.onNodeWithText("Delete event", useUnmergedTree = true).performScrollTo().performClick()
             compose.onNodeWithText("Delete", useUnmergedTree = true).performClick()
-            compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && 1L in computeOnCourtIds(vm.ui.value.events) }
+            compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && 1L in computeOnCourtIds(vm.ui.value.events) }
             assertFalse(6L in computeOnCourtIds(vm.ui.value.events))
         } finally { compose.runOnUiThread { store.clear() }; db.close() }
     }

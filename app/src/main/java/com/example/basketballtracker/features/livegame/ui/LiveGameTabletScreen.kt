@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.example.basketballtracker.core.data.db.entities.PlayerEntity
 import com.example.basketballtracker.features.livegame.ui.components.SavingIndicator
-import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceButton
+import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceGrid
 import com.example.basketballtracker.features.livegame.ui.components.PickerActionButton
 import com.example.basketballtracker.ui.theme.SportsColors
 
@@ -26,6 +26,12 @@ fun LiveGameTabletScreen(
     vm: LiveGameViewModel,
     onEndGameNavigate: () -> Unit
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        val previous = view.keepScreenOn
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = previous }
+    }
     LiveRecordingContent(vm, onEndGameNavigate)
 }
 
@@ -51,12 +57,12 @@ fun AssistPickerDialog(
             Column {
                 Text(
                     text = if (onOpponentAssist != null) "Assisted?" else "Assist?",
-                    fontSize = 24.sp,
+                    fontSize = if (onOpponentAssist == null) 20.sp else 24.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = if (onOpponentAssist != null) "Opponent made shot" else "Who passed the ball?",
-                    fontSize = 16.sp,
+                    fontSize = if (onOpponentAssist == null) 14.sp else 16.sp,
                     color = SportsColors.Muted
                 )
             }
@@ -64,16 +70,14 @@ fun AssistPickerDialog(
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(if (onOpponentAssist == null) 4.dp else 10.dp)
             ) {
                 if (onOpponentAssist != null) {
                     PickerActionButton("Yes", onClick = { onOpponentAssist(true) }, enabled = !saving)
                     PickerActionButton("No", onClick = { onOpponentAssist(false) }, enabled = !saving)
                 } else {
-                    players.forEach { player ->
-                        PlayerChoiceButton(player, onClick = { onAssistSelected(player.id) }, enabled = !saving, separator = "  ")
-                    }
-                    PickerActionButton("No assist", onClick = onNoAssist, enabled = !saving)
+                    PlayerChoiceGrid(players, onAssistSelected, enabled = !saving, separator = "  ")
+                    PickerActionButton("No assist", onClick = onNoAssist, enabled = !saving, compact = true)
                 }
             }
         },
@@ -81,7 +85,7 @@ fun AssistPickerDialog(
         dismissButton = { Column {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             TextButton(onClick = onDismiss, enabled = !saving, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel basket", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = SportsColors.Red)
+                Text("Cancel basket", fontSize = if (onOpponentAssist == null) 14.sp else 18.sp, fontWeight = FontWeight.SemiBold, color = SportsColors.Red)
             }
         } }
     )

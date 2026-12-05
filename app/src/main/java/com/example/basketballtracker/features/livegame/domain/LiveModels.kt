@@ -215,15 +215,17 @@ fun computeBoxByPlayer(
     quarterLengthSec: Int,
     currentPeriod: Int,
     currentClockSecRemaining: Int,
+    secondsPlayedById: Map<Long, Int>? = null,
+    plusMinusById: Map<Long, Int>? = null,
 ): Map<Long, PlayerBox> {
 
-    val minutesMap = computeSecondsPlayedByPlayer(
+    val minutesMap = secondsPlayedById ?: computeSecondsPlayedByPlayer(
         events,
         quarterLengthSec,
         currentPeriod,
         currentClockSecRemaining
     )
-    val plusMinusMap = computePlusMinusByPlayer(events)
+    val plusMinusMap = plusMinusById ?: computePlusMinusByPlayer(events)
 
     val boxMap = mutableMapOf<Long, PlayerBox>()
 

@@ -4,6 +4,7 @@ import com.example.basketballtracker.core.data.db.dao.EventDao
 import com.example.basketballtracker.core.data.db.dao.GameDao
 import com.example.basketballtracker.core.data.db.dao.PlayerDao
 import com.example.basketballtracker.core.data.db.entities.EventEntity
+import com.example.basketballtracker.core.data.db.entities.GameStatus
 import com.example.basketballtracker.core.data.mapper.toUploadDto
 import com.example.basketballtracker.core.data.remote.events.EventApi
 import com.example.basketballtracker.core.data.remote.events.EventUploadDto
@@ -12,6 +13,10 @@ import com.example.basketballtracker.features.livegame.domain.EventEdit
 import com.example.basketballtracker.features.livegame.domain.toEdit
 import com.example.basketballtracker.features.livegame.domain.LiveEvent
 import com.example.basketballtracker.features.livegame.domain.ShotMeta
+import com.example.basketballtracker.features.livegame.domain.computeOnCourtIds
+import com.example.basketballtracker.features.livegame.domain.computeTeamScore
+import com.example.basketballtracker.features.livegame.domain.computeOppScore
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,21 +28,71 @@ class LiveGameRepository(
     private val onChanged: () -> Unit = {},
 
     ) {
-    suspend fun getDraft(gameId: Long) = eventDao.getDraft(gameId)
-    suspend fun saveDraft(gameId: Long, payload: String) = eventDao.saveDraft(gameId, payload)
-    suspend fun clearDraft(gameId: Long) = eventDao.clearDraft(gameId)
+    internal fun notifyRecorded() = onChanged()
+
+    internal suspend fun persist(plan: RecordingPlan) {
+        eventDao.persistRecording(plan.writes)
+    }
+
+    suspend fun getDraft(gameId: Long): String? {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        return if (plan != null) plan.draft else eventDao.getDraft(gameId)
+    }
+    suspend fun saveDraft(gameId: Long, payload: String) {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        if (plan == null) eventDao.saveDraft(gameId, payload) else {
+            plan.draft = payload
+            plan.writes += { eventDao.saveDraft(gameId, payload) }
+        }
+    }
+    suspend fun clearDraft(gameId: Long) {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        if (plan == null) eventDao.clearDraft(gameId) else {
+            plan.draft = null
+            plan.writes += { eventDao.clearDraft(gameId) }
+        }
+    }
     suspend fun advancePendingAction(gameId: Long, expected: String?, events: List<EventEntity>, next: String?) {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        if (plan != null) {
+            check(plan.draft == expected) { "The action was already advanced." }
+            val normalized = plan.append(events)
+            plan.draft = next
+            plan.writes += { eventDao.advancePendingAction(gameId, expected, normalized, next) }
+            return
+        }
         eventDao.advancePendingAction(gameId, expected, events, next)
         onChanged()
     }
-    suspend fun getEventBySyncKey(syncKey: String) = eventDao.getBySyncKey(syncKey)
+    suspend fun getEventBySyncKey(syncKey: String): EventEntity? {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        return if (plan != null) plan.events.firstOrNull { it.syncKey == syncKey }
+            else eventDao.getBySyncKey(syncKey)
+    }
 
     suspend fun recordEventWithDraft(event: EventEntity, payload: String) {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        if (plan != null) {
+            val normalized = plan.append(listOf(event)).single()
+            plan.draft = payload
+            plan.writes += { eventDao.recordEventWithDraft(normalized, payload) }
+            return
+        }
         eventDao.recordEventWithDraft(event, payload)
         onChanged()
     }
 
     suspend fun recordFollowUpAndClearDraft(followUp: EventEntity, sourceSyncKey: String, linkAction: Boolean = false) {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        if (plan != null) {
+            val source = checkNotNull(plan.events.firstOrNull { it.syncKey == sourceSyncKey })
+            check(plan.draft != null) { "The action was already resolved." }
+            val normalized = plan.append(listOf(if (linkAction)
+                followUp.copy(actionGroupId = source.actionGroupId) else followUp)).single()
+            plan.draft = null
+            plan.writes += { eventDao.recordFollowUpAndClearDraft(normalized, sourceSyncKey, linkAction) }
+            return
+        }
         eventDao.recordFollowUpAndClearDraft(followUp, sourceSyncKey, linkAction)
         onChanged()
     }
@@ -78,6 +133,13 @@ class LiveGameRepository(
     }
 
     suspend fun recordAction(events: List<EventEntity>) {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        if (plan != null) {
+            val normalized = plan.append(events)
+            if (events.any { it.type in setOf("TWO_MADE", "THREE_MADE", "OPP_TWO_MADE", "OPP_THREE_MADE") }) plan.draft = null
+            plan.writes += { eventDao.recordAction(normalized) }
+            return
+        }
         eventDao.recordAction(events)
         onChanged()
     }
@@ -87,8 +149,31 @@ class LiveGameRepository(
         onChanged()
     }
 
-    suspend fun getLiveEventsOnce(gameId: Long): List<LiveEvent> =
-        eventDao.getEvents(gameId).map { it.toDomain() }
+    suspend fun getLiveEventsOnce(gameId: Long): List<LiveEvent> {
+        val plan = currentCoroutineContext()[RecordingPlan]
+        return (plan?.events ?: eventDao.getEvents(gameId)).map { it.toDomain() }
+    }
+
+    /** Close the remaining stints and finish together, including manual/early endings. */
+    suspend fun finishGame(gameId: Long, period: Int, seconds: Int) {
+        var changed = false
+        eventDao.persistRecording(listOf(suspend {
+            val game = checkNotNull(gameDao.getById(gameId))
+            if (game.status != GameStatus.FINISHED) {
+                require(period > 0 && seconds in 0..game.quarterLengthSec)
+                val events = eventDao.getEvents(gameId).map { it.toDomain() }
+                val createdAt = maxOf(System.currentTimeMillis(), (events.maxOfOrNull { it.createdAt } ?: 0L) + 1)
+                eventDao.recordAction(computeOnCourtIds(events).map { playerId ->
+                    EventEntity(gameId = gameId, playerId = playerId, type = EventType.SUB_OUT.name,
+                        period = period, clockSecRemaining = seconds, createdAt = createdAt)
+                })
+                gameDao.finishGame(gameId, computeTeamScore(events), computeOppScore(events),
+                    GameStatus.FINISHED, period, seconds)
+                changed = true
+            }
+        }))
+        if (changed) onChanged()
+    }
 
 
     suspend fun undoLast(gameId: Long) {

@@ -1,0 +1,13 @@
+{
+  "localId": 50,
+  "remoteId": "959a9c26-25cb-47d7-8821-19c58f4e46bd",
+  "visibleBeforeDelete": true,
+  "visibleAfterDelete": false,
+  "serverTombstone": true,
+  "freeThrowCoverage": [
+    "FT_MADE",
+    "FT_MISS",
+    "OPP_FT_MADE",
+    "OPP_FT_MISS"
+  ]
+}

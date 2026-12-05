@@ -1,0 +1,46 @@
+Full tablet game simulation - 2026-12-05
+
+Game: Simulation - Coastal Wolves Dec05
+Website: https://basketball-tracker-web.vercel.app/games/20812d7e-d65e-46d9-9364-548ba9bc6fe8
+Final: Afeka 28, Coastal Wolves 32. FINISHED on tablet, cloud, and PC website.
+Quarter scores (Afeka/opponent): 8/9, 6/17, 8/6, 6/0.
+
+The game ran with the natural clock until the user explicitly authorized faster
+progress in Q3. After that, the runner used the visible -1 minute clock control
+between possessions and shortened breaks. All recording used Android UI input.
+No game events were inserted directly into the database or recording APIs.
+
+Coverage: two/three-point shots, makes/misses, varied court locations, assists,
+both teams' offensive/defensive rebounds, turnovers, steals, blocks, personal
+fouls, free throws, substitutions, quarter transitions, pauses/resumes,
+opponent coach technical, event correction, and finishing/syncing the game.
+The app has no visible Undo button; correction used the event editor's deletion
+flow. The two linked corrected events are tombstoned.
+
+Verification:
+- 200 active events in cloud; 200 tablet events marked SYNCED, 2 DELETED.
+- Final audit passes score reconstruction, player points, shooting arithmetic,
+  rebound totals, shot coordinate presence, event uniqueness, and clock bounds.
+- Each quarter-end screenshot and cloud snapshot saved in this directory.
+- PC visibly confirmed live scores, paused quarter ends, and final result.
+- API regression suite: 44 passed, 0 failed, including PostgreSQL integration.
+- Web regression suite: 109 passed, 1 failed; serial rerun reproduced failure.
+- Android unit-test task successful; 94 tests, 0 failures/errors in cached results.
+
+Findings requiring follow-up:
+1. TeamStats.jsx omits fouls_drawn from its totals rows. The test at
+   tests/responsive.test.mjs:99 fails because [data-stat="fouls_drawn"] is absent.
+   The API and player box score contain the data.
+2. Final web box score shows em dashes for several player minutes and total
+   minutes after clock acceleration. Minute reconciliation is therefore not
+   established for this run; investigate the timing data/clock-correction path.
+
+Runner recovery notes:
+- Quarter transition clears the lineup. Runner was updated to select five
+  players through Add controls before resuming subsequent quarters.
+- Substitution can leave the roster scrolled to the bench. Runner was updated
+  to scroll back to the on-court rows before selection/substitution.
+- Paused runs resumed the same saved game; no duplicate game was created.
+
+Production source was not modified or deployed during this test. The saved
+game, screenshots, audit JSON, logs, and UI runner scripts are retained.

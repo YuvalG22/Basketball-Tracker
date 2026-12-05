@@ -1,0 +1,18 @@
+2026-12-05T20:18:42.042165Z PREFLIGHT production cloud connection
+2026-12-05T20:18:50.175215Z GAME_RESUMED id=48 roster=10
+2026-12-05T20:18:57.023270Z PAUSED_CLOCK_STABLE revision=306
+2026-12-05T20:18:57.051508Z SYNC_BEGIN Q2 correction before undo (resumed)
+2026-12-05T20:19:02.235266Z SYNC_OK Q2 correction before undo (resumed) gameId=48 remoteId=de48e494-d0cf-412a-ab21-45bfe5922ff8 score=38-54 events=215
+2026-12-05T20:19:02.696967Z SYNC_BEGIN Q2 synced undo (resumed)
+2026-12-05T20:19:11.415561Z SYNC_OK Q2 synced undo (resumed) gameId=48 remoteId=de48e494-d0cf-412a-ab21-45bfe5922ff8 score=36-54 events=213
+2026-12-05T20:19:13.202592Z SYNC_BEGIN Q2 complete (resumed)
+2026-12-05T20:19:20.472326Z SYNC_OK Q2 complete (resumed) gameId=48 remoteId=de48e494-d0cf-412a-ab21-45bfe5922ff8 score=36-54 events=220
+2026-12-05T20:19:20.475610Z VARIED_PLAN seed=2026120508 possessions=162 home=paint-first opponent=perimeter-first
+2026-12-05T20:19:21.736828Z QUARTER_START Q3
+2026-12-05T20:19:53.279890Z SIMULATION_FAILED gameId=48 ComposeNotIdleException: Idling resource timed out: possibly due to compose being busy.
+IdlingResourceRegistry has the following idling resources registered:
+- [busy] ComposeIdlingResource is busy due to pending recompositions.
+         - Note: Timeout on pending recomposition means that there are most likely infinite re-compositions happening in the tested code.
+         - Debug: hadRecomposerChanges = true, hadSnapshotChanges = false, hadAwaitersOnMainClock = false 
+All registered idling resources: Compose-Espresso link
+2026-12-05T20:19:53.282762Z FAILURE_STATE clock=GameClock(period=3, secRemaining=561, isRunning=false) saving=false error=null shot=null rebound=null foul=PendingFoulFlow(flowKind=FOUL_V1, technical=false, foulSyncKey=042e2a7b-0f18-4902-8387-4c9c3432801c, opponentFoul=false, period=3, clockSecRemaining=561, stage=ATTEMPT, shooting=true, drawnPlayerId=null, shooterId=null, attempts=3, completed=2)

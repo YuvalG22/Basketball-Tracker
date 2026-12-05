@@ -1,0 +1,220 @@
+2026-12-05 19:36:04 START real-time UI simulation; clock adjustments prohibited
+2026-12-05 19:36:10 VERIFIED start score=(2, 0)
+2026-12-05 19:36:27 TURNOVER
+2026-12-05 19:36:38 PROGRESS period=1 remaining=493 score=(2, 0)
+2026-12-05 19:36:51 SHOT opponent=False three=True made=False
+2026-12-05 19:37:00 PROGRESS period=1 remaining=471 score=(2, 0)
+2026-12-05 19:37:14 TURNOVER
+2026-12-05 19:37:38 START real-time UI simulation; clock adjustments prohibited
+2026-12-05 19:37:44 VERIFIED start score=(2, 0)
+2026-12-05 19:38:01 TURNOVER
+2026-12-05 19:38:11 PROGRESS period=1 remaining=409 score=(2, 0)
+2026-12-05 19:38:23 SHOT opponent=False three=True made=False
+2026-12-05 19:38:34 PROGRESS period=1 remaining=386 score=(2, 0)
+2026-12-05 19:38:47 SHOT opponent=True three=False made=True
+2026-12-05 19:39:01 PROGRESS period=1 remaining=360 score=(2, 2)
+2026-12-05 19:39:13 SUBSTITUTION
+2026-12-05 19:39:26 SHOT opponent=False three=False made=True
+2026-12-05 19:39:40 PROGRESS period=1 remaining=332 score=(4, 2)
+2026-12-05 19:39:53 SHOT opponent=True three=False made=True
+2026-12-05 19:40:02 PROGRESS period=1 remaining=310 score=(4, 4)
+2026-12-05 19:40:15 SHOT opponent=False three=False made=True
+2026-12-05 19:40:28 PROGRESS period=1 remaining=284 score=(6, 4)
+2026-12-05 19:40:40 SHOT opponent=True three=True made=False
+2026-12-05 19:40:54 PROGRESS period=1 remaining=258 score=(6, 4)
+2026-12-05 19:41:05 SHOT opponent=False three=True made=False
+2026-12-05 19:41:16 PROGRESS period=1 remaining=236 score=(6, 4)
+2026-12-05 19:41:29 SHOT opponent=True three=False made=True
+2026-12-05 19:41:42 PROGRESS period=1 remaining=210 score=(6, 6)
+2026-12-05 19:42:05 FOUL
+2026-12-05 19:42:08 PROGRESS period=1 remaining=201 score=(7, 6)
+2026-12-05 19:42:20 SHOT opponent=True three=True made=False
+2026-12-05 19:42:34 PROGRESS period=1 remaining=174 score=(7, 6)
+2026-12-05 19:42:39 TIMEOUT 60 seconds
+2026-12-05 19:43:52 SHOT opponent=False three=True made=False
+2026-12-05 19:44:07 PROGRESS period=1 remaining=144 score=(7, 6)
+2026-12-05 19:44:20 SHOT opponent=True three=False made=True
+2026-12-05 19:44:29 PROGRESS period=1 remaining=123 score=(7, 8)
+2026-12-05 19:44:41 TURNOVER
+2026-12-05 19:44:55 PROGRESS period=1 remaining=112 score=(7, 8)
+2026-12-05 19:45:19 FOUL
+2026-12-05 19:45:22 PROGRESS period=1 remaining=104 score=(7, 9)
+2026-12-05 19:45:35 SHOT opponent=False three=True made=False
+2026-12-05 19:45:49 PROGRESS period=1 remaining=77 score=(7, 9)
+2026-12-05 19:46:01 SHOT opponent=True three=True made=False
+2026-12-05 19:46:14 PROGRESS period=1 remaining=51 score=(7, 9)
+2026-12-05 19:46:39 FOUL
+2026-12-05 19:46:42 PROGRESS period=1 remaining=41 score=(8, 9)
+2026-12-05 19:46:55 SHOT opponent=True three=False made=False
+2026-12-05 19:47:07 PROGRESS period=1 remaining=18 score=(8, 9)
+2026-12-05 19:47:19 SHOT opponent=False three=False made=False
+2026-12-05 19:47:35 PROGRESS period=1 remaining=0 score=(8, 9)
+2026-12-05 19:47:41 VERIFIED Q1-end score=(8, 9)
+2026-12-05 19:47:43 PERIOD_BREAK 90 seconds
+2026-12-05 19:49:24 STOPPED Traceback (most recent call last):
+  File "C:\Users\yuval\Desktop\Yuval\BasketballProject\Basketball-Tracker\scripts\run_realtime_tablet.py", line 153, in <module>
+    select_player(); press('Opponent Turnover' if opponent else 'Turnover'); resolve(); log('TURNOVER')
+    ^^^^^^^^^^^^^^^
+  File "C:\Users\yuval\Desktop\Yuval\BasketballProject\Basketball-Tracker\scripts\run_realtime_tablet.py", line 36, in select_player
+    if len(buttons)!=5: raise RuntimeError('Expected five visible on-court players')
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Expected five visible on-court players
+
+2026-12-05 19:49:50 START real-time UI simulation; clock adjustments prohibited
+2026-12-05 19:50:12 VERIFIED Q2-resume score=(8, 9)
+2026-12-05 19:50:38 FOUL
+2026-12-05 19:50:40 PROGRESS period=2 remaining=584 score=(8, 9)
+2026-12-05 19:50:53 SHOT opponent=False three=False made=True
+2026-12-05 19:51:06 PROGRESS period=2 remaining=558 score=(10, 9)
+2026-12-05 19:51:18 SHOT opponent=True three=False made=False
+2026-12-05 19:51:31 PROGRESS period=2 remaining=533 score=(10, 9)
+2026-12-05 19:51:43 TURNOVER
+2026-12-05 19:51:53 PROGRESS period=2 remaining=511 score=(10, 9)
+2026-12-05 19:52:06 TURNOVER
+2026-12-05 19:52:20 PROGRESS period=2 remaining=500 score=(10, 9)
+2026-12-05 19:52:36 SHOT opponent=False three=False made=False
+2026-12-05 19:52:50 PROGRESS period=2 remaining=475 score=(10, 9)
+2026-12-05 19:53:08 SHOT opponent=True three=True made=False
+2026-12-05 19:53:15 PROGRESS period=2 remaining=450 score=(10, 9)
+2026-12-05 19:53:28 SHOT opponent=False three=False made=False
+2026-12-05 19:53:38 PROGRESS period=2 remaining=427 score=(10, 9)
+2026-12-05 19:53:51 TURNOVER
+2026-12-05 19:54:00 PROGRESS period=2 remaining=415 score=(10, 9)
+2026-12-05 19:54:16 TURNOVER
+2026-12-05 19:54:30 PROGRESS period=2 remaining=406 score=(10, 9)
+2026-12-05 19:54:46 SHOT opponent=True three=False made=True
+2026-12-05 19:54:55 PROGRESS period=2 remaining=385 score=(10, 11)
+2026-12-05 19:55:10 SHOT opponent=False three=True made=False
+2026-12-05 19:55:22 PROGRESS period=2 remaining=358 score=(10, 11)
+2026-12-05 19:55:35 SUBSTITUTION
+2026-12-05 19:55:48 SHOT opponent=True three=False made=True
+2026-12-05 19:56:01 PROGRESS period=2 remaining=329 score=(10, 13)
+2026-12-05 19:56:13 SHOT opponent=False three=False made=False
+2026-12-05 19:56:26 PROGRESS period=2 remaining=304 score=(10, 13)
+2026-12-05 19:56:40 SHOT opponent=True three=True made=True
+2026-12-05 19:56:50 PROGRESS period=2 remaining=280 score=(10, 16)
+2026-12-05 19:57:18 CORRECTION deleted deliberately recorded extra turnover through UI
+2026-12-05 19:57:31 TURNOVER
+2026-12-05 19:57:39 PROGRESS period=2 remaining=266 score=(10, 16)
+2026-12-05 19:57:55 SHOT opponent=True three=True made=True
+2026-12-05 19:58:09 PROGRESS period=2 remaining=240 score=(10, 19)
+2026-12-05 19:58:34 FOUL
+2026-12-05 19:58:37 PROGRESS period=2 remaining=231 score=(12, 19)
+2026-12-05 19:58:52 TURNOVER
+2026-12-05 19:59:02 PROGRESS period=2 remaining=206 score=(12, 19)
+2026-12-05 19:59:15 SHOT opponent=False three=False made=False
+2026-12-05 19:59:28 PROGRESS period=2 remaining=180 score=(12, 19)
+2026-12-05 19:59:33 TIMEOUT 60 seconds
+2026-12-05 20:00:46 SHOT opponent=True three=False made=True
+2026-12-05 20:00:57 PROGRESS period=2 remaining=153 score=(12, 21)
+2026-12-05 20:01:10 TURNOVER
+2026-12-05 20:01:19 PROGRESS period=2 remaining=132 score=(12, 21)
+2026-12-05 20:01:42 FOUL
+2026-12-05 20:01:44 PROGRESS period=2 remaining=121 score=(12, 23)
+2026-12-05 20:01:57 SHOT opponent=False three=False made=False
+2026-12-05 20:02:08 PROGRESS period=2 remaining=99 score=(12, 23)
+2026-12-05 20:02:20 SHOT opponent=True three=False made=False
+2026-12-05 20:02:29 PROGRESS period=2 remaining=78 score=(12, 23)
+2026-12-05 20:02:42 TURNOVER
+2026-12-05 20:02:51 PROGRESS period=2 remaining=56 score=(12, 23)
+2026-12-05 20:03:04 SHOT opponent=True three=True made=True
+2026-12-05 20:03:12 PROGRESS period=2 remaining=35 score=(12, 26)
+2026-12-05 20:03:25 SHOT opponent=False three=False made=True
+2026-12-05 20:03:39 PROGRESS period=2 remaining=8 score=(14, 26)
+2026-12-05 20:03:52 TURNOVER
+2026-12-05 20:04:01 PROGRESS period=2 remaining=0 score=(14, 26)
+2026-12-05 20:04:07 VERIFIED Q2-end score=(14, 26)
+2026-12-05 20:04:10 PERIOD_BREAK 300 seconds
+2026-12-05 20:09:44 SHOT opponent=True three=False made=True
+2026-12-05 20:09:58 PROGRESS period=3 remaining=574 score=(14, 28)
+2026-12-05 20:10:13 SHOT opponent=False three=False made=False
+2026-12-05 20:10:25 PROGRESS period=3 remaining=547 score=(14, 28)
+2026-12-05 20:10:38 SHOT opponent=True three=False made=True
+2026-12-05 20:10:50 PROGRESS period=3 remaining=522 score=(14, 30)
+2026-12-05 20:11:15 FOUL
+2026-12-05 20:11:17 PROGRESS period=3 remaining=513 score=(16, 30)
+2026-12-05 20:11:30 SHOT opponent=True three=False made=False
+2026-12-05 20:11:43 PROGRESS period=3 remaining=488 score=(16, 30)
+2026-12-05 20:11:56 SHOT opponent=False three=False made=True
+2026-12-05 20:12:10 PROGRESS period=3 remaining=461 score=(18, 30)
+2026-12-05 20:12:23 SHOT opponent=True three=True made=False
+2026-12-05 20:12:38 PROGRESS period=3 remaining=434 score=(18, 30)
+2026-12-05 20:12:50 SHOT opponent=False three=False made=False
+2026-12-05 20:13:01 PROGRESS period=3 remaining=410 score=(18, 30)
+2026-12-05 20:13:13 SHOT opponent=True three=False made=False
+2026-12-05 20:13:25 START accelerated UI simulation (user authorized)
+2026-12-05 20:13:36 VERIFIED Q3-resume score=(18, 30)
+2026-12-05 20:13:52 SHOT opponent=True three=False made=True
+2026-12-05 20:14:02 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:14:10 PROGRESS period=3 remaining=308 score=(18, 32)
+2026-12-05 20:14:22 SUBSTITUTION
+2026-12-05 20:14:35 SHOT opponent=False three=False made=False
+2026-12-05 20:14:45 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:14:53 PROGRESS period=3 remaining=227 score=(18, 32)
+2026-12-05 20:15:29 TURNOVER
+2026-12-05 20:15:39 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:15:46 PROGRESS period=3 remaining=139 score=(19, 32)
+2026-12-05 20:15:51 TIMEOUT 60 seconds
+2026-12-05 20:16:08 SHOT opponent=False three=True made=True
+2026-12-05 20:16:18 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:16:26 PROGRESS period=3 remaining=60 score=(22, 32)
+2026-12-05 20:16:41 TURNOVER
+2026-12-05 20:16:52 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:16:57 PROGRESS period=3 remaining=0 score=(22, 32)
+2026-12-05 20:17:03 VERIFIED Q3-end score=(22, 32)
+2026-12-05 20:17:05 PERIOD_BREAK 3 seconds
+2026-12-05 20:17:29 SHOT opponent=True three=True made=False
+2026-12-05 20:17:39 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:17:47 PROGRESS period=4 remaining=522 score=(22, 32)
+2026-12-05 20:18:12 FOUL
+2026-12-05 20:18:22 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:18:30 PROGRESS period=4 remaining=452 score=(24, 32)
+2026-12-05 20:18:43 SHOT opponent=True three=False made=False
+2026-12-05 20:18:53 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:19:00 PROGRESS period=4 remaining=375 score=(24, 32)
+2026-12-05 20:19:14 SHOT opponent=False three=False made=True
+2026-12-05 20:19:24 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:19:32 PROGRESS period=4 remaining=297 score=(26, 32)
+2026-12-05 20:19:45 SUBSTITUTION
+2026-12-05 20:19:50 STOPPED Traceback (most recent call last):
+  File "C:\Users\yuval\Desktop\Yuval\BasketballProject\Basketball-Tracker\scripts\run_realtime_tablet.py", line 177, in <module>
+    else: shot(opponent)
+          ^^^^^^^^^^^^^^
+  File "C:\Users\yuval\Desktop\Yuval\BasketballProject\Basketball-Tracker\scripts\run_realtime_tablet.py", line 116, in shot
+    select_player()
+  File "C:\Users\yuval\Desktop\Yuval\BasketballProject\Basketball-Tracker\scripts\run_realtime_tablet.py", line 37, in select_player
+    if len(buttons)!=5: raise RuntimeError('Expected five visible on-court players')
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Expected five visible on-court players
+
+2026-12-05 20:20:16 START accelerated UI simulation (user authorized)
+2026-12-05 20:20:28 VERIFIED Q4-resume score=(26, 32)
+2026-12-05 20:20:38 STOPPED Traceback (most recent call last):
+  File "C:\Users\yuval\Desktop\Yuval\BasketballProject\Basketball-Tracker\scripts\run_realtime_tablet.py", line 168, in <module>
+    press('Pause clock'); substitute(); resume(); rotated=True
+                          ^^^^^^^^^^^^
+  File "C:\Users\yuval\Desktop\Yuval\BasketballProject\Basketball-Tracker\scripts\run_realtime_tablet.py", line 117, in substitute
+    u.tapnode(rng.choice(buttons))
+              ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\yuval\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\random.py", line 347, in choice
+    raise IndexError('Cannot choose from an empty sequence')
+IndexError: Cannot choose from an empty sequence
+
+2026-12-05 20:20:48 START accelerated UI simulation (user authorized)
+2026-12-05 20:20:59 VERIFIED Q4-resume score=(26, 32)
+2026-12-05 20:21:20 SUBSTITUTION
+2026-12-05 20:21:38 SHOT opponent=True three=False made=False
+2026-12-05 20:21:48 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:21:56 PROGRESS period=4 remaining=196 score=(26, 32)
+2026-12-05 20:22:08 SHOT opponent=False three=True made=False
+2026-12-05 20:22:18 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:22:26 PROGRESS period=4 remaining=119 score=(26, 32)
+2026-12-05 20:22:31 TIMEOUT 3 seconds (accelerated)
+2026-12-05 20:22:47 SHOT opponent=True three=False made=False
+2026-12-05 20:22:57 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:23:05 PROGRESS period=4 remaining=39 score=(26, 32)
+2026-12-05 20:23:30 FOUL
+2026-12-05 20:23:40 FAST clock advanced by visible - 1 min control (user authorized)
+2026-12-05 20:23:45 PROGRESS period=4 remaining=0 score=(28, 32)
+2026-12-05 20:23:51 VERIFIED Q4-end score=(28, 32)
+2026-12-05 20:24:12 COMPLETE final=28-32

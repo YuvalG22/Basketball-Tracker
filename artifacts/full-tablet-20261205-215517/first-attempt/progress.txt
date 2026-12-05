@@ -1,0 +1,5 @@
+2026-12-05T19:56:11.711256Z PREFLIGHT production cloud connection
+2026-12-05T19:56:19.224185Z GAME_CREATED id=46 roster=10
+2026-12-05T19:56:20.338035Z SYNC_BEGIN tip-off
+2026-12-05T19:56:39.632448Z SIMULATION_FAILED gameId=46 ComparisonFailure: expected:<[SYNCED]> but was:<[PENDING]>
+2026-12-05T19:56:39.633932Z FAILURE_STATE clock=GameClock(period=1, secRemaining=600, isRunning=false) saving=false error=null shot=null rebound=null foul=null

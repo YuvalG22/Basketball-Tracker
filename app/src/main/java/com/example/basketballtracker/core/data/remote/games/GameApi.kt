@@ -22,6 +22,9 @@ interface GameApi {
         @Body body: GameUploadDto
     ): GameUploadResponse
 
+    @POST("games/{remoteId}/heartbeat")
+    suspend fun heartbeat(@Path("remoteId") remoteId: String, @Body body: LiveHeartbeat)
+
     @PATCH("games/score")
     suspend fun updateGameScore(@Body body: GameScoreUpdateDto)
 
@@ -50,3 +53,4 @@ data class GameScoreUpdateDto(
     val teamScore: Int,
     val opponentScore: Int
 )
+data class LiveHeartbeat(val period: Int, val remaining: Int, val running: Boolean, val clientRevision: Long, val publishClock: Boolean = false)

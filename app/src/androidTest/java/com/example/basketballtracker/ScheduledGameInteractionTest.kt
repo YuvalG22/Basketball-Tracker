@@ -88,6 +88,7 @@ class ScheduledGameInteractionTest {
         val api = object : GameApi {
             override suspend fun uploadGame(game: GameUploadDto): GameUploadResponse = error("Network must not be used")
             override suspend fun updateGame(remoteId: String, body: GameUploadDto): GameUploadResponse = error("Network must not be used")
+            override suspend fun heartbeat(remoteId: String, body: LiveHeartbeat) = error("Network must not be used")
             override suspend fun updateGameScore(body: GameScoreUpdateDto) = error("Network must not be used")
             override suspend fun getGames(includeDeleted: Boolean): List<GameRemoteDto> = error("Network must not be used")
             override suspend fun deleteGameFromCloud(remoteId: String) = error("Network must not be used")

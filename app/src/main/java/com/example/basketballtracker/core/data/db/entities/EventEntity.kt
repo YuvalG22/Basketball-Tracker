@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "events",
-    indices = [Index(value = ["remoteId"], unique = true), Index(value = ["syncKey"], unique = true)]
+    indices = [Index(value = ["remoteId"], unique = true), Index(value = ["syncKey"], unique = true), Index(value = ["gameId", "createdAt"])]
 )
 data class EventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

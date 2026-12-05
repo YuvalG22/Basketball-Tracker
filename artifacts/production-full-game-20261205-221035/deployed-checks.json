@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-05T20:11:07.661Z",
+  "web": "https://basketball-tracker-web.vercel.app",
+  "scripts": [
+    "/preferences-init.js",
+    "/assets/index-DcHNxaib.js"
+  ],
+  "styles": [
+    "/assets/index-C_XF-YGe.css"
+  ],
+  "largeClock": true,
+  "onCourt": true,
+  "hostedApi": true,
+  "breathingLiveIndicator": true,
+  "capabilities": {
+    "protocolVersion": 3
+  },
+  "existingLiveGames": []
+}

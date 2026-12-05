@@ -39,10 +39,20 @@ class SyncManager(
         }
     }
 
-    // Frequent live-game triggers coalesce instead of accumulating queued requests.
+    // Wait for an in-flight sync so the trailing live change is never dropped.
     suspend fun syncPending() {
-        if (!lock.tryLock()) return
-        try { checkProtocol(); upload() } finally { lock.unlock() }
+        lock.withLock { checkProtocol(); upload() }
+    }
+
+    suspend fun publishLiveClock(gameId: Long, publishClock: Boolean = false) {
+        val game = gameDao.getById(gameId) ?: return
+        val remoteId = game.remoteId ?: return
+        if (game.status != GameStatus.LIVE || game.isDeleted || game.syncStatus != "SYNCED") return
+        val elapsed = if (game.isClockRunning && game.lastClockStartedAt != null)
+            ((System.currentTimeMillis() - game.lastClockStartedAt) / 1000).coerceAtLeast(0).toInt() else 0
+        gameApi.heartbeat(remoteId, com.example.basketballtracker.core.data.remote.games.LiveHeartbeat(
+            game.currentPeriod, (game.clockSecRemaining - elapsed).coerceAtLeast(0),
+            game.isClockRunning, game.localRevision, publishClock))
     }
 
     suspend fun synchronize() = lock.withLock {
@@ -118,9 +128,16 @@ class SyncManager(
             }
         }
         val blockedGames = mutableSetOf<Long>()
+        val deferredFinishes = mutableSetOf<Long>()
         for (g in gameDao.getPendingGames() + gameDao.getPendingDeletion()) {
             val succeeded = attempt {
             val current = gameDao.getById(g.id) ?: return@attempt
+            if (!current.isDeleted && current.remoteId != null && current.status == GameStatus.FINISHED &&
+                (eventDao.getPendingEvents().any { it.gameId == current.id } ||
+                 eventDao.getPendingDeleteEvents().any { it.gameId == current.id })) {
+                deferredFinishes += current.id
+                return@attempt
+            }
             if (current.isDeleted && current.remoteId != null) {
                 gameApi.deleteGameFromCloud(current.remoteId)
                 gameDao.markDeleteSynced(current.id)
@@ -196,6 +213,16 @@ class SyncManager(
             }
             val acknowledge: suspend () -> Unit = { events.forEach { eventDao.markDeleteSynced(it.id) } }
             if (database != null) database.withTransaction { acknowledge() } else acknowledge()
+        }
+        for (id in deferredFinishes) attempt {
+            check(eventDao.getPendingEvents().none { it.gameId == id } &&
+                eventDao.getPendingDeleteEvents().none { it.gameId == id }) { "Events still uploading" }
+            val current = gameDao.getById(id) ?: return@attempt
+            val remoteId = current.remoteId ?: return@attempt
+            gameDao.markAttempt(id, current.mutationKey)
+            val result = gameApi.updateGame(remoteId, current.toUploadDto())
+            gameDao.markSynced(id, result.remoteId, current.localRevision, result.clientRevision, result.serverVersion)
+            gameDao.clearAttempt(id, current.mutationKey)
         }
         if (errors.isNotEmpty()) throw SyncFailure(errors)
         // A mutation during an upload remains pending and must be retried, never overwritten by a pull.

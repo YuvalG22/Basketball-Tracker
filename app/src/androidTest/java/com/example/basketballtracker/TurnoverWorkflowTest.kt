@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,6 +36,7 @@ class TurnoverWorkflowTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var db: AppDatabase
     private val store = ViewModelStore()
+    private val viewModelJobs = mutableListOf<Job>()
     private var activeVm by mutableStateOf<LiveGameViewModel?>(null)
     private val vm get() = checkNotNull(activeVm)
     private var gameId = 0L
@@ -46,7 +49,7 @@ class TurnoverWorkflowTest {
         LiveGameRepository(db.eventDao(), db.gameDao(), db.playerDao(), offline()),
         GamesRepository(db.gameDao(), offline()),
         SyncManager(db.gameDao(), db.playerDao(), db.rosterDao(), db.eventDao(), db.playerSeasonStatsDao(),
-            offline(), offline(), offline(), offline(), offline()), gameId, players)
+            offline(), offline(), offline(), offline(), offline()), gameId, players).also { viewModelJobs += it.viewModelScope.coroutineContext[Job]!! }
 
     @Before fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -62,6 +65,7 @@ class TurnoverWorkflowTest {
 
     @After fun tearDown() {
         compose.runOnUiThread { store.clear() }
+        runBlocking { viewModelJobs.forEach { it.join() } }
         db.close()
     }
 
@@ -69,21 +73,21 @@ class TurnoverWorkflowTest {
         compose.setContent { BasketballTrackerTheme {
             Box(Modifier.width(width.dp)) { LiveRecordingContent(vm, {}) }
         } }
-        compose.waitUntil(5000) { vm.ui.value.events.size == 5 }
+        compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
         compose.runOnIdle { vm.selectPlayer(1) }
     }
 
 
     private fun settled(count: Int) = compose.waitUntil(5000) {
-        !vm.saving.value && vm.pendingTurnover.value == null && vm.ui.value.events.size == count
+        !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value == null && vm.ui.value.events.size == count
     }
 
     @Test fun opponentTurnoverSelectsOnCourtStealerAndUndoRemovesBothEvents() {
         show()
         compose.onNodeWithText("Opponent Turnover").performScrollTo().performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value != null }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value != null }
         compose.onNodeWithText("Steal", substring = false).performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value?.choosingStealer == true }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value?.choosingStealer == true }
         compose.onNodeWithText("Who stole the ball?").assertIsDisplayed()
         compose.onNodeWithText("#6 Player 6").assertDoesNotExist()
         compose.runOnIdle { vm.confirmSteal(6) }
@@ -96,21 +100,21 @@ class TurnoverWorkflowTest {
         assertNotNull(pair.first().actionGroupId)
         assertEquals(pair.first().actionGroupId, pair.last().actionGroupId)
         compose.runOnIdle { vm.undoLast() }
-        compose.waitUntil(5000) { !vm.saving.value && vm.ui.value.events.size == 5 }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == 5 }
     }
 
     @Test fun ownTurnoverRecordsOpponentStealAndOutOfBoundsPausesClock() {
         show()
         compose.runOnIdle { vm.toggleClock() }
         compose.onNodeWithText("Turnover", substring = false).performScrollTo().performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value != null }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value != null }
         compose.onNodeWithText("Steal", substring = false).performClick()
         settled(7)
         assertEquals(EventType.OPP_STL, vm.ui.value.events.last().type)
         assertNull(vm.ui.value.events.last().playerId)
         assertTrue(vm.ui.value.clock.isRunning)
         compose.onNodeWithText("Turnover", substring = false).performScrollTo().performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value != null }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value != null }
         compose.onNodeWithText("Out of bounds", substring = false).performClick()
         settled(8)
         assertEquals("OUT_OF_BOUNDS", vm.ui.value.events.last().turnoverCause)
@@ -120,15 +124,15 @@ class TurnoverWorkflowTest {
     @Test fun pendingStealerSurvivesRecreationAndCancelSavesNothing() {
         show()
         compose.onNodeWithText("Opponent Turnover").performScrollTo().performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value != null }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value != null }
         compose.onNodeWithText("Steal", substring = false).performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value?.choosingStealer == true }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value?.choosingStealer == true }
         val pending = vm.pendingTurnover.value
         compose.runOnUiThread { activeVm = newViewModel(); store.put("live", vm) }
         compose.waitUntil(5000) { vm.pendingTurnover.value != null }
         assertEquals(pending, vm.pendingTurnover.value)
         compose.onNodeWithText("Back", substring = false).performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value?.choosingStealer == false }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value?.choosingStealer == false }
         compose.onNodeWithText("Cancel turnover").performClick()
         settled(5)
         assertNull(runBlocking { db.eventDao().getDraft(gameId) })
@@ -137,17 +141,18 @@ class TurnoverWorkflowTest {
     @Test fun failedStealSaveRollsBackBothEventsAndAllowsRetry() {
         show()
         compose.onNodeWithText("Opponent Turnover").performScrollTo().performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value != null }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value != null }
         compose.onNodeWithText("Steal", substring = false).performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.pendingTurnover.value?.choosingStealer == true }
+        compose.waitUntil(5000) { !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.pendingTurnover.value?.choosingStealer == true }
         runBlocking { db.openHelper.writableDatabase.execSQL("""CREATE TRIGGER fail_steal BEFORE INSERT ON events
             WHEN NEW.type = 'STL' BEGIN SELECT RAISE(ABORT, 'Injected failure'); END""") }
         compose.onNodeWithText("#2 Player 2").performScrollTo().performClick()
-        compose.waitUntil(5000) { !vm.saving.value && vm.error.value != null }
-        assertEquals(5, vm.ui.value.events.size)
-        assertTrue(vm.pendingTurnover.value?.choosingStealer == true)
+        compose.waitUntil(5000) { vm.saveFailed.value }
+        assertEquals(5, runBlocking { db.eventDao().getEvents(gameId).size })
+        assertEquals(7, vm.ui.value.events.size)
+        assertNull(vm.pendingTurnover.value)
         runBlocking { db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_steal") }
-        compose.onNodeWithText("#2 Player 2").performScrollTo().performClick()
+        compose.onNodeWithText("Retry saving").performClick()
         settled(7)
     }
 }

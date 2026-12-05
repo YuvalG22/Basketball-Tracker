@@ -58,7 +58,7 @@ class QuickGameSimulationTest {
         fun step(action: () -> Unit) {
             compose.runOnIdle(action)
             compose.waitUntil(5000) {
-                !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size }
+                !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size }
             }
             assertFalse("A recording action failed: ${vm.error.value}",
                 vm.error.value?.startsWith("Could not") == true)

@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
 import com.example.basketballtracker.core.data.db.entities.PlayerEntity
 import com.example.basketballtracker.features.livegame.ui.components.SavingIndicator
-import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceButton
+import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceGrid
 import com.example.basketballtracker.ui.theme.SportsColors
 
 @Composable
@@ -40,23 +40,21 @@ fun FoulDrawnPickerDialog(
         titleContentColor = SportsColors.Text,
         textContentColor = SportsColors.Text,
         shape = RoundedCornerShape(4.dp),
-        title = { Text("Who drew the foul?", fontSize = 24.sp, fontWeight = FontWeight.Bold) },
+        title = { Text("Who drew the foul?", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Opponent foul recorded. Choose the player who drew it.",
-                    fontSize = 16.sp, color = SportsColors.Muted)
+                    fontSize = 14.sp, color = SportsColors.Muted)
                 if (players.isEmpty()) Text("No players on court")
-                players.forEach { player ->
-                    PlayerChoiceButton(player, onClick = { onPlayerSelected(player.id) }, enabled = !saving)
-                }
+                PlayerChoiceGrid(players, onPlayerSelected, enabled = !saving)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = { SavingIndicator(saving) },
         dismissButton = {
             TextButton(onClick = onClose, enabled = !saving, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Skip player", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = SportsColors.Muted)
+                Text("Skip player", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = SportsColors.Muted)
             }
         }
     )

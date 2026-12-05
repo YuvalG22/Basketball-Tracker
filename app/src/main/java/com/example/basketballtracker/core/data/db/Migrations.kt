@@ -252,3 +252,10 @@ val MIGRATION_24_25 = object : Migration(24, 25) {
         db.execSQL("ALTER TABLE events ADD COLUMN turnoverCause TEXT")
     }
 }
+
+
+val MIGRATION_25_26 = object : Migration(25, 26) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_events_gameId_createdAt ON events(gameId, createdAt)")
+    }
+}

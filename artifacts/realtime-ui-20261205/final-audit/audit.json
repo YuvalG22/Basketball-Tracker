@@ -1,0 +1,62 @@
+{
+  "status": "FINISHED",
+  "score": [
+    28,
+    32
+  ],
+  "periods": {
+    "1": [
+      8,
+      9
+    ],
+    "2": [
+      6,
+      17
+    ],
+    "3": [
+      8,
+      6
+    ],
+    "4": [
+      6,
+      0
+    ]
+  },
+  "active_events": 200,
+  "deleted_events": 2,
+  "event_types": {
+    "SUB_IN": 20,
+    "TWO_MADE": 7,
+    "AST": 8,
+    "OPP_TOV": 9,
+    "STL": 6,
+    "THREE_MISS": 7,
+    "REB_OFF": 6,
+    "OPP_REB_D": 10,
+    "OPP_TWO_MADE": 10,
+    "SUB_OUT": 15,
+    "OPP_AST": 6,
+    "OPP_THREE_MISS": 6,
+    "REB_DEF": 7,
+    "OPP_PF": 6,
+    "PF_DRAWN": 6,
+    "FT_MISS": 2,
+    "FT_MADE": 11,
+    "OPP_REB_O": 8,
+    "TOV": 6,
+    "PF": 3,
+    "OPP_FT_MISS": 3,
+    "OPP_FT_MADE": 3,
+    "OPP_TWO_MISS": 8,
+    "TWO_MISS": 9,
+    "PERIOD_END": 3,
+    "PERIOD_START": 3,
+    "OPP_STL": 3,
+    "BLK": 2,
+    "OPP_BLK": 2,
+    "OPP_THREE_MADE": 3,
+    "OPP_TECH_COACH": 1,
+    "THREE_MADE": 1
+  },
+  "checks": "scores, player points, shooting arithmetic, rebounds, shot coordinates, event uniqueness, valid clocks"
+}

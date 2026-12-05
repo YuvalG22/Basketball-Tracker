@@ -9,7 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.ViewModelStore
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.basketballtracker.core.data.BasketballApp
@@ -48,6 +48,7 @@ class RealTimeSyncedSimulationTest {
         val app = context.applicationContext as BasketballApp
         val db = app.database
         val varied = args.getString("simulationMode") == "varied"
+        val resumeGameId = args.getString("resumeGameId")?.toLong()
         val seed = args.getString("simulationSeed", "2026120203")!!.toInt()
         val random = Random(seed)
         val opponentAssistRandom = Random(seed xor 0x415354)
@@ -78,7 +79,7 @@ class RealTimeSyncedSimulationTest {
         }
         fun settled() {
             compose.waitUntil(10_000) {
-                !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size }
+                !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size }
             }
             assertFalse("Recording failed: ${vm.error.value}", vm.error.value?.startsWith("Could not") == true)
         }
@@ -86,7 +87,7 @@ class RealTimeSyncedSimulationTest {
         fun running(value: Boolean) {
             // Let clock persistence and its UI projection agree before deciding to toggle.
             compose.waitUntil(5000) {
-                !vm.saving.value && vm.ui.value.clock.isRunning == runBlocking {
+                !vm.saving.value && vm.pendingSaveCount.value == 0 && vm.ui.value.events.all { it.id > 0 } && vm.ui.value.clock.isRunning == runBlocking {
                     db.gameDao().getById(gameId)?.isClockRunning
                 }
             }
@@ -119,7 +120,7 @@ class RealTimeSyncedSimulationTest {
             val x = location?.let { if (opponent) 28f - it.second else it.second }
                 ?: if (opponent) { if (three) 18f else 26f } else { if (three) 10f else 2f }
             val y = location?.let { if (opponent) it.first else 15f - it.first } ?: 7.5f
-            val before = vm.ui.value.events.size
+            val before = vm.ui.value.events.map { it.id }.toSet()
             compose.onNodeWithTag("live-full-court").performTouchInput {
                 val position = androidx.compose.ui.geometry.Offset(bounds.width * x / 28f, bounds.height * y / 15f)
                 if (made) longClick(position, durationMillis = 650) else click(position)
@@ -134,16 +135,17 @@ class RealTimeSyncedSimulationTest {
                     settled()
                 } else step { vm.confirmMadeShot(assist) }
             }
-            compose.waitUntil(5000) { vm.ui.value.events.size > before }
+            compose.waitUntil(5000) { vm.ui.value.events.any { it.id !in before } }
             val expected = when {
                 opponent && three -> if (made) EventType.OPP_THREE_MADE else EventType.OPP_THREE_MISS
                 opponent -> if (made) EventType.OPP_TWO_MADE else EventType.OPP_TWO_MISS
                 three -> if (made) EventType.THREE_MADE else EventType.THREE_MISS
                 else -> if (made) EventType.TWO_MADE else EventType.TWO_MISS
             }
-            assertTrue("Court gesture did not record $expected", vm.ui.value.events.drop(before).any { it.type == expected })
+            val recorded = vm.ui.value.events.filter { it.id !in before }
+            assertTrue("Court gesture did not record $expected", recorded.any { it.type == expected })
             if (location != null) {
-                val shot = vm.ui.value.events.drop(before).first { it.type == expected }
+                val shot = recorded.first { it.type == expected }
                 assertEquals(location.first, shot.shotX!!, .02f)
                 assertEquals(location.second, shot.shotY!!, .02f)
             }
@@ -205,16 +207,18 @@ class RealTimeSyncedSimulationTest {
             val players = runBlocking { db.playerDao().currentPlayers() }
                 .filter { it.eligibleFor(GameSeason.CURRENT) }.sortedBy { it.number }.take(10)
             check(players.size >= 6) { "Need six active roster players; found ${players.size}" }
-            check(runBlocking { db.gameDao().getBySyncKey(runKey) } == null) {
+            check(resumeGameId != null || runBlocking { db.gameDao().getBySyncKey(runKey) } == null) {
                 "This simulation key already exists; its saved game is kept instead of replaying it."
             }
-            gameId = runBlocking {
+            gameId = resumeGameId ?: runBlocking {
                 val games = db.gameDao().observeAllGames().first()
-                app.gamesRepo.createGame(if (varied) "Simulation - Coastal Wolves" else "Simulation - Live Falcons", true,
+                app.gamesRepo.createGame(args.getString("simulationOpponent")?.replace("%20", " ") ?: if (varied) "Simulation - Coastal Wolves" else "Simulation - Live Falcons", true,
                     (games.maxOfOrNull { it.roundNumber } ?: 0) + 1, System.currentTimeMillis(),
                     600, false, null, null, players.map { it.id }, players.take(5).map { it.id }, runKey)
             }
-            log("GAME_CREATED id=$gameId roster=${players.size}")
+            val savedGame = runBlocking { db.gameDao().getById(gameId) }!!
+            check(!savedGame.isDeleted && savedGame.status == GameStatus.LIVE)
+            log("${if (resumeGameId == null) "GAME_CREATED" else "GAME_RESUMED"} id=$gameId roster=${players.size}")
             compose.runOnUiThread {
                 vm = LiveGameViewModel(app.liveRepo, app.gamesRepo, app.syncManager, gameId, players)
                 vmInitialized = true
@@ -228,13 +232,41 @@ class RealTimeSyncedSimulationTest {
                     else GameSummaryScreen(summaryVm, {})
                 }
             }
-            compose.waitUntil(10_000) { vm.ui.value.events.size == 5 }
-            step { vm.addEvent(EventType.PERIOD_START, noPlayer = true) }
-            checkpoint("tip-off")
-            var expectedTeam = 0
-            var expectedOpponent = 0
+            compose.waitUntil(10_000) { !vm.saving.value && vm.ui.value.events.size == runBlocking { db.eventDao().getEvents(gameId).size } && vm.ui.value.clock.period == savedGame.currentPeriod }
+            if (resumeGameId == null) step { vm.addEvent(EventType.PERIOD_START, noPlayer = true) }
+            running(false)
+            val pausedRevision = runBlocking { db.gameDao().getById(gameId)!!.localRevision }
+            SystemClock.sleep(5500)
+            assertEquals("Paused heartbeat must not create a new local clock revision", pausedRevision,
+                runBlocking { db.gameDao().getById(gameId)!!.localRevision })
+            log("PAUSED_CLOCK_STABLE revision=$pausedRevision")
+            var startingQuarter = 1
+            if (resumeGameId != null) {
+                vm.pendingFoulFlow.value?.let { flow ->
+                    check(flow.stage == FoulStage.ATTEMPT) { "Resume requires an attempt-stage saved foul" }
+                    for (attempt in flow.completed until flow.attempts) step { vm.recordFreeThrow(true, attempt) }
+                    log("RESUMED_FOUL_COMPLETED")
+                }
+                if (savedGame.currentPeriod == 2 && savedGame.clockSecRemaining <= 15) {
+                    checkpoint("Q2 correction before undo (resumed)")
+                    val count = vm.ui.value.events.size
+                    check(vm.ui.value.events.maxBy { it.createdAt }.type == EventType.AST)
+                    step { vm.undoLast() }
+                    assertEquals(count - 2, vm.ui.value.events.size)
+                    checkpoint("Q2 synced undo (resumed)")
+                    jump(1)
+                    compose.waitUntil(8000) { !vm.ui.value.clock.isRunning && vm.ui.value.clock.secRemaining == 0 && computeOnCourtIds(vm.ui.value.events).isEmpty() }
+                    step { vm.nextQuarter() }
+                    checkpoint("Q2 complete (resumed)")
+                } else checkpoint("mid-quarter resumed")
+                startingQuarter = vm.ui.value.clock.period
+            } else checkpoint("tip-off")
+            var expectedTeam = computeTeamScore(vm.ui.value.events)
+            var expectedOpponent = computeOppScore(vm.ui.value.events)
             if (varied) {
-                val locations = mutableMapOf(false to mutableListOf<Pair<Float, Float>>(), true to mutableListOf())
+                val locations = listOf(false, true).associateWith { opponent -> vm.ui.value.events.filter {
+                    it.shotX != null && it.shotY != null && it.type.isOpponentEvent() == opponent
+                }.map { it.shotX!! to it.shotY!! }.toMutableList() }.toMutableMap()
                 fun chance(probability: Double) = random.nextDouble() < probability
                 fun court() = computeOnCourtIds(vm.ui.value.events).toList()
                 fun role(id: Long) = players.indexOfFirst { it.id == id } % 5
@@ -371,8 +403,8 @@ class RealTimeSyncedSimulationTest {
                 }
                 val possessionCounts = listOf(38, 43, 39, 42)
                 log("VARIED_PLAN seed=$seed possessions=${possessionCounts.sum()} home=paint-first opponent=perimeter-first")
-                for (quarter in 1..4) {
-                    if (quarter > 1) {
+                for (quarter in startingQuarter..4) {
+                    if (quarter > 1 && court().isEmpty()) {
                         val starters = players.shuffled(random).take(5)
                         starters.forEach { player -> step { vm.subIn(player.id) } }
                     }

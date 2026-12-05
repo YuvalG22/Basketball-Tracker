@@ -1,0 +1,113 @@
+{
+  "at": "2026-12-05T20:30:38.400Z",
+  "gameId": "de48e494-d0cf-412a-ab21-45bfe5922ff8",
+  "name": "Simulation - Coastal Wolves Production",
+  "status": "FINISHED",
+  "score": [
+    87,
+    102
+  ],
+  "periods": [
+    {
+      "period": 1,
+      "score": [
+        21,
+        29
+      ]
+    },
+    {
+      "period": 2,
+      "score": [
+        15,
+        25
+      ]
+    },
+    {
+      "period": 3,
+      "score": [
+        29,
+        17
+      ]
+    },
+    {
+      "period": 4,
+      "score": [
+        22,
+        31
+      ]
+    }
+  ],
+  "eventCount": 483,
+  "deletedEventCount": 2,
+  "fieldGoalAttempts": 134,
+  "roster": 10,
+  "playerSeconds": 12000,
+  "eventTypes": {
+    "AST": 23,
+    "BLK": 2,
+    "FT_MADE": 16,
+    "OPP_AST": 18,
+    "OPP_BLK": 2,
+    "OPP_FT_MADE": 26,
+    "OPP_FT_MISS": 14,
+    "OPP_PF": 8,
+    "OPP_REB_D": 28,
+    "OPP_REB_O": 8,
+    "OPP_STL": 11,
+    "OPP_TECH_BENCH": 1,
+    "OPP_THREE_MADE": 16,
+    "OPP_THREE_MISS": 14,
+    "OPP_TOV": 10,
+    "OPP_TWO_MADE": 14,
+    "OPP_TWO_MISS": 19,
+    "PERIOD_END": 4,
+    "PERIOD_START": 4,
+    "PF": 17,
+    "PF_DRAWN": 8,
+    "REB_DEF": 32,
+    "REB_OFF": 11,
+    "STL": 3,
+    "SUB_IN": 43,
+    "SUB_OUT": 43,
+    "TECH_PLAYER": 1,
+    "THREE_MADE": 7,
+    "THREE_MISS": 11,
+    "TOV": 16,
+    "TWO_MADE": 25,
+    "TWO_MISS": 28
+  },
+  "supplementedTypes": [
+    "FT_MISS"
+  ],
+  "supplementalCoverage": {
+    "localId": 50,
+    "remoteId": "959a9c26-25cb-47d7-8821-19c58f4e46bd",
+    "visibleBeforeDelete": true,
+    "visibleAfterDelete": false,
+    "serverTombstone": true,
+    "freeThrowCoverage": [
+      "FT_MADE",
+      "FT_MISS",
+      "OPP_FT_MADE",
+      "OPP_FT_MISS"
+    ]
+  },
+  "checks": [
+    "hosted API and public detail scores",
+    "player point totals",
+    "shooting arithmetic",
+    "rebound arithmetic",
+    "unique event IDs and sync keys",
+    "shot coordinates",
+    "valid clocks",
+    "200 team minutes",
+    "plus/minus total",
+    "empty final on-court set",
+    "removed from live feed",
+    "both teams make/miss and free-throw coverage including supplemental disposable game",
+    "tablet deletion removes game from hosted live feed",
+    "normal tablet Sync button completed without error"
+  ],
+  "normalAppSync": "passed",
+  "tabletApi": "https://basketball-tracker-api.onrender.com/"
+}

@@ -6,6 +6,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EventDao {
+    @Transaction
+    suspend fun persistRecording(writes: List<suspend () -> Unit>) {
+        writes.forEach { it() }
+    }
+
     @Query("SELECT remoteId FROM events WHERE syncStatus = 'SYNCED' AND remoteId IS NOT NULL")
     suspend fun syncedRemoteIds(): List<String>
     @Query("UPDATE events SET syncStatus = 'DELETED' WHERE remoteId IN (:ids) AND syncStatus = 'SYNCED'")

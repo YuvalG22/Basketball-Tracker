@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.DialogProperties
 import com.example.basketballtracker.features.livegame.domain.*
 import com.example.basketballtracker.features.livegame.ui.panels.*
-import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceButton
+import com.example.basketballtracker.features.livegame.ui.components.PlayerChoiceGrid
 import com.example.basketballtracker.features.livegame.ui.components.PickerActionButton
 import com.example.basketballtracker.ui.theme.SportsColors
 import com.example.basketballtracker.utils.formatClock
@@ -30,10 +30,14 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
     val foulFlow by vm.pendingFoulFlow.collectAsState()
     val turnover by vm.pendingTurnover.collectAsState()
     val saving by vm.saving.collectAsState()
+    val pendingSaves by vm.pendingSaveCount.collectAsState()
+    val saveFailed by vm.saveFailed.collectAsState()
     val error by vm.error.collectAsState()
-    val box =
-        computeBoxByPlayer(s.events, vm.quarterLengthSec, s.clock.period, s.clock.secRemaining)
-    val court = computeOnCourtIds(s.events)
+    val box = remember(s.events, s.clock.period, s.clock.secRemaining) {
+        computeBoxByPlayer(s.events, vm.quarterLengthSec, s.clock.period, s.clock.secRemaining,
+            s.secondsPlayedById, s.plusMinusById)
+    }
+    val court = remember(s.events) { computeOnCourtIds(s.events) }
     val players = s.players.associateBy { it.id }
     val selected = players[s.selectedPlayerId]
     val available =
@@ -253,7 +257,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                                 s.opponentName, s.events, players, s.isHomeGame, { editingId = it },
                                 Modifier.fillMaxWidth().fillMaxHeight()
                                     .testTag("live-game-info"),
-                                editingEnabled = available
+                                editingEnabled = available && pendingSaves == 0 && s.events.all { it.id > 0 }
                             )
                         }
                     }
@@ -302,7 +306,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                             s.isHomeGame,
                             { editingId = it },
                             Modifier.weight(1f),
-                            editingEnabled = available
+                            editingEnabled = available && pendingSaves == 0 && s.events.all { it.id > 0 }
                         )
                     }
                 }
@@ -460,7 +464,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
             title = {
                 Text(
                     if (outgoing == null && court.size == 5) "Choose outgoing player" else "Choose incoming player",
-                    fontSize = 24.sp, fontWeight = FontWeight.Bold
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold
                 )
             },
             text = {
@@ -468,42 +472,42 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                     Modifier
                         .heightIn(max = 480.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (outgoing == null && court.size == 5) s.players.filter { it.id in court }
-                        .forEach { p ->
-                            PlayerChoiceButton(
-                                p,
-                                onClick = { outgoing = p.id },
-                                enabled = available
-                            )
-                        } else {
+                    if (outgoing == null && court.size == 5) {
+                        PlayerChoiceGrid(s.players.filter { it.id in court },
+                            { outgoing = it }, enabled = available)
+                    } else {
                         if (outgoing != null) PickerActionButton(
                             "Remove player (play short)",
                             onClick = { vm.subOut(outgoing!!); substitutes = false },
                             enabled = available,
-                            color = SportsColors.Orange
+                            color = SportsColors.Orange, compact = true
                         )
                         val eligible =
                             s.players.filter { it.id !in court && (box[it.id]?.pf ?: 0) < 5 }
                         if (eligible.isEmpty()) Text("No eligible bench players")
-                        eligible.forEach { p ->
-                            PlayerChoiceButton(
-                                p, onClick = { vm.substitute(outgoing, p.id); substitutes = false },
-                                enabled = available, prefix = "Add "
-                            )
-                        }
+                        PlayerChoiceGrid(eligible,
+                            { vm.substitute(outgoing, it); substitutes = false },
+                            enabled = available)
                     }
                 }
             }, confirmButton = {}, dismissButton = {
                 TextButton(onClick = { substitutes = false }) {
                     Text(
                         "Cancel",
-                        fontSize = 18.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SportsColors.Muted
                     )
                 }
             })
     }
+    if (saveFailed) AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Actions haven't saved yet") },
+        text = { Text("$pendingSaves actions are waiting to save on this device. Keep the app open and retry. Your actions will save in order.") },
+        confirmButton = { TextButton(onClick = vm::retrySaving) { Text("Retry saving") } }
+    )
+
 }
