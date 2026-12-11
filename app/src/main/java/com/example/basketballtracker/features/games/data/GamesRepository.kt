@@ -115,6 +115,28 @@ class GamesRepository(private val gameDao: GameDao, private val gameApi: GameApi
 
     fun observeGame(id: Long): Flow<GameEntity?> = gameDao.observeGame(id)
 
+    fun observeGameEvents(id: Long): Flow<List<EventEntity>> = checkNotNull(database).eventDao().observeEvents(id)
+
+    suspend fun saveScheduledResult(gameId: Long, teamScore: Int, opponentScore: Int) {
+        require(teamScore >= 0 && opponentScore >= 0 && teamScore != opponentScore) {
+            "Enter nonnegative scores with a winner."
+        }
+        val db = checkNotNull(database)
+        db.withTransaction {
+            val game = checkNotNull(gameDao.getById(gameId)) { "Game unavailable" }
+            check(!game.isDeleted) { "Game unavailable" }
+            check(game.status == GameStatus.SCHEDULED || game.status == GameStatus.FINISHED) {
+                "This game is already in progress."
+            }
+            check(db.eventDao().getEvents(gameId).isEmpty()) { "This game has recorded events." }
+            gameDao.update(game.copy(teamScore = teamScore, opponentScore = opponentScore,
+                status = GameStatus.FINISHED, isClockRunning = false, lastClockStartedAt = null,
+                syncStatus = "PENDING", localRevision = game.localRevision + 1,
+                mutationKey = java.util.UUID.randomUUID().toString()))
+        }
+        onChanged()
+    }
+
     suspend fun updateGameResult(gameId: Long, teamScore: Int, opponentScore: Int) {
         gameDao.updateGameResult(gameId, teamScore, opponentScore)
         onChanged()

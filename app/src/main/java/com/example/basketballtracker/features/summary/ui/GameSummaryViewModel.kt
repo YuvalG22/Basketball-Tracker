@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -39,7 +40,7 @@ class GameSummaryViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<GameSummaryUiState> =
-        liveRepo.observeEventEntities(gameId)
+        combine(liveRepo.observeEventEntities(gameId), gamesRepo.observeGame(gameId)) { events, _ -> events }
             .mapLatest { events ->
                 withContext(Dispatchers.IO) {
                     buildUiState(events)
@@ -133,7 +134,7 @@ class GameSummaryViewModel(
             opponentScore = game.opponentScore,
             isWin = game.teamScore > game.opponentScore,
             teamTotals = teamTotals,
-            quarterScores = buildQuarterScores(events, game.quartersCount),
+            quarterScores = if (events.isEmpty()) emptyList() else buildQuarterScores(events, game.quartersCount),
             rows = rows
         )
     }

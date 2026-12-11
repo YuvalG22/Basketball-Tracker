@@ -126,7 +126,7 @@ internal fun GameSummaryContent(state: GameSummaryUiState, onBack: () -> Unit) {
             ) {
                 SummaryTopBar(
                     title = "GAME SUMMARY",
-                    subTitle = "Box score and team statistics",
+                    subTitle = if (state.events.isEmpty()) "Final result" else "Box score and team statistics",
                     onBack = onBack
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -157,13 +157,16 @@ internal fun GameSummaryContent(state: GameSummaryUiState, onBack: () -> Unit) {
                         )
                     }
 
-                    item {
+                    if (state.events.isEmpty()) item {
+                        Text("No stats recorded for this game", modifier = Modifier.padding(18.dp))
+                    }
+                    if (state.events.isNotEmpty()) item {
                         com.example.basketballtracker.features.core.ui.components.TeamOverviewWithShotMap(state.events) {
                             TeamSummaryCard(teamTotals)
                         }
                     }
 
-                    item {
+                    if (state.events.isNotEmpty()) item {
                         BoxScoreCard(
                             rows = state.rows,
                             teamTotals = teamTotals,
@@ -258,7 +261,7 @@ internal fun GameResultCard(
                     modifier = Modifier.weight(1f)
                 )
             }
-            QuarterScoreTable(
+            if (quarterScores.isNotEmpty()) QuarterScoreTable(
                 opponentName = opponentName,
                 quarterScores = quarterScores
             )
