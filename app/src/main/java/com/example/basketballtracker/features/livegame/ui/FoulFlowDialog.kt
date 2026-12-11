@@ -29,6 +29,7 @@ fun FoulFlowDialog(
     onCancel: () -> Unit,
     saving: Boolean,
     error: String?,
+    onOffensiveFoul: () -> Unit = {},
     roster: List<PlayerEntity> = players
 ) {
     val title = when (flow.stage) {
@@ -62,6 +63,7 @@ fun FoulFlowDialog(
                     FoulStage.KIND -> {
                         PickerActionButton("Shooting foul", { onKind(true) }, !saving)
                         PickerActionButton("Normal foul", { onKind(false) }, !saving)
+                        PickerActionButton("Offensive foul", onOffensiveFoul, !saving)
                     }
                     FoulStage.DRAWN -> {
                         if (players.isEmpty()) Text("No players on court")

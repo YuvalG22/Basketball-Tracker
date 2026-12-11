@@ -29,6 +29,7 @@ enum class EventType {
     OPP_BLK,
     OPP_TOV, OPP_STL, OPP_AST,
 
+    JUMP_BALL, POSSESSION_AWARD,
     PERIOD_START,
     PERIOD_END;
 
@@ -135,7 +136,11 @@ data class LiveEvent(
     val sourceOrder: Long = id,
     val orderKey: String = id.toString().padStart(20, '0'),
     val syncStatus: String = "PENDING",
-    val turnoverCause: String? = null
+    val turnoverCause: String? = null,
+    val possessionTeam: String? = null,
+    val freeThrowNumber: Int? = null,
+    val freeThrowTotal: Int? = null,
+    val foulKind: String? = null,
 )
 
 /** Presentation scores follow the surviving timeline, without rewriting cloud event snapshots. */
@@ -474,6 +479,8 @@ fun formatEvent(t: EventType) = when (t) {
     EventType.OPP_PF -> "PF"
     EventType.OPP_REB_O -> "REB O"
     EventType.OPP_REB_D -> "REB D"
+    EventType.JUMP_BALL -> "Jump ball winner"
+    EventType.POSSESSION_AWARD -> "Possession awarded"
     EventType.PERIOD_START -> "Start Q"
     EventType.PERIOD_END -> "End Q"
 }
@@ -507,6 +514,8 @@ fun formatEventPBP(t: EventType) = when (t) {
     EventType.OPP_PF -> "PF"
     EventType.OPP_REB_O -> "REB O"
     EventType.OPP_REB_D -> "REB D"
+    EventType.JUMP_BALL -> "Jump ball winner"
+    EventType.POSSESSION_AWARD -> "Possession awarded"
     EventType.PERIOD_START -> "Start Q"
     EventType.PERIOD_END -> "End Q"
 }

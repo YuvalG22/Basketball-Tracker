@@ -75,6 +75,9 @@ data class LiveUiState(
     val clock: GameClock,
     val events: List<LiveEvent> = emptyList(),
     val secondsPlayedById: Map<Long, Int> = emptyMap(),
+    val possession: String? = null,
+    val needsJumpBall: Boolean = false,
+    val needsLegacyPossession: Boolean = false,
     val isEnded: Boolean = false
 )
 
@@ -240,6 +243,12 @@ class LiveGameViewModel(
             )
 
             base.copy(
+                possession = computePossession(events, base.clock.period),
+                needsJumpBall = !base.isEnded && (base.clock.period == 1 || base.clock.period > 4) &&
+                    events.none { it.period == base.clock.period && it.type == EventType.JUMP_BALL },
+                needsLegacyPossession = !base.isEnded &&
+                    events.none { it.period == 1 && it.type == EventType.JUMP_BALL } &&
+                    (base.clock.period > 1 || events.any { it.type !in setOf(EventType.SUB_IN, EventType.SUB_OUT, EventType.PERIOD_START) }),
                 events = events,
                 secondsPlayedById = seconds,
                 plusMinusById = computePlusMinusByPlayer(events),
@@ -301,7 +310,8 @@ class LiveGameViewModel(
                     clock = GameClock(
                         period = game.currentPeriod,
                         secRemaining = restoredSeconds,
-                        isRunning = game.isClockRunning && restoredSeconds > 0
+                        isRunning = game.isClockRunning && restoredSeconds > 0 &&
+                            projection.value.events.any { it.type == EventType.JUMP_BALL.name && it.period == 1 }
                     )
                 )
             }
@@ -439,13 +449,81 @@ class LiveGameViewModel(
         _base.update { it.copy(selectedPlayerId = id) }
     }
 
+    fun chooseJumpBall(team: String, legacyCurrent: String? = null) {
+        if (hasPendingAction() || team !in setOf("team", "opponent") ||
+            (legacyCurrent != null && legacyCurrent !in setOf("team", "opponent"))) return
+        commit {
+            val snap = _base.value
+            val legacy = legacyCurrent != null
+            val events = repo.getLiveEventsOnce(snap.gameId)
+            val jumpPeriod = if (legacy) 1 else snap.clock.period
+            check(events.none { it.period == jumpPeriod && it.type == EventType.JUMP_BALL })
+            val jump = event(EventType.JUMP_BALL, null, jumpPeriod,
+                if (legacy) quarterLengthSec else snap.clock.secRemaining).copy(possessionTeam = team)
+            val award = if (legacy) event(EventType.POSSESSION_AWARD, null, snap.clock.period,
+                snap.clock.secRemaining).copy(possessionTeam = legacyCurrent) else null
+            repo.recordAction(listOfNotNull(jump, award))
+            if (!legacy) {
+                _base.update { it.copy(clock = it.clock.copy(isRunning = it.clock.secRemaining > 0)) }
+                val clock = _base.value.clock
+                val plan = currentCoroutineContext()[RecordingPlan]!!
+                val at = System.currentTimeMillis()
+                plan.writes += { gamesRepo.updateLiveState(snap.gameId, clock.period, clock.secRemaining, clock.isRunning, at) }
+            }
+        }
+    }
+
+    fun flipPossession() {
+        if (hasPendingAction()) return
+        commit {
+            val snap = _base.value
+            val current = computePossession(repo.getLiveEventsOnce(snap.gameId), snap.clock.period) ?: return@commit
+            repo.recordAction(listOf(event(EventType.POSSESSION_AWARD, null, snap.clock.period,
+                snap.clock.secRemaining).copy(possessionTeam = otherTeam(current))))
+        }
+    }
+
+    fun pauseForOutOfBounds() {
+        if (_pendingRebound.value == null) return
+        commit {
+            _base.update { it.copy(clock = it.clock.copy(isRunning = false)) }
+            val snap = _base.value
+            persistRecordingClock(snap.gameId, snap.clock.period, snap.clock.secRemaining)
+        }
+    }
+
+    fun awardOutOfBounds(team: String) {
+        val pending = _pendingRebound.value ?: return
+        if (team !in setOf("team", "opponent")) return
+        commit {
+            val snap = _base.value
+            repo.recordFollowUpAndClearDraft(event(EventType.POSSESSION_AWARD, null,
+                snap.clock.period, snap.clock.secRemaining).copy(possessionTeam = team), pending.missSyncKey, linkAction = true)
+            _pendingRebound.value = null
+            _base.update { it.copy(clock = it.clock.copy(isRunning = false)) }
+            persistRecordingClock(snap.gameId, snap.clock.period, snap.clock.secRemaining)
+        }
+    }
+
+    fun chooseOffensiveFoul() {
+        val flow = _pendingFoulFlow.value ?: return
+        if (flow.stage != FoulStage.KIND) return
+        advanceFoul(flow, null) {
+            val foul = checkNotNull(repo.getEventBySyncKey(flow.foulSyncKey))
+            listOf(event(if (flow.opponentFoul) EventType.OPP_TOV else EventType.TOV,
+                foul.playerId, flow.period, flow.clockSecRemaining).copy(actionGroupId = foul.actionGroupId,
+                turnoverCause = "OFFENSIVE_FOUL", foulKind = "OFFENSIVE"))
+        }
+    }
+
     fun toggleClock() {
         setClockRunning(!_base.value.clock.isRunning)
     }
 
     fun setClockRunning(running: Boolean) {
         if (_base.value.isEnded || _saving.value || hasPendingAction() ||
-            _base.value.clock.isRunning == running) return
+            _base.value.clock.isRunning == running ||
+            (running && (ui.value.needsJumpBall || ui.value.needsLegacyPossession))) return
         _base.update {
             it.copy(
                 clock = it.clock.copy(
@@ -477,7 +555,7 @@ class LiveGameViewModel(
             repo.recordAction(listOf(event(EventType.PERIOD_END, null, old.period, old.secRemaining),
                 event(EventType.PERIOD_START, null, old.period + 1, quarterLengthSec)))
             _base.update { it.copy(clock = GameClock(old.period + 1, quarterLengthSec, false)) }
-            persistClock()
+            persistRecordingClock(_base.value.gameId, old.period + 1, quarterLengthSec)
         }
     }
 
@@ -744,6 +822,7 @@ class LiveGameViewModel(
             val type = if (ourShot) { if (made) EventType.FT_MADE else EventType.FT_MISS }
                 else { if (made) EventType.OPP_FT_MADE else EventType.OPP_FT_MISS }
             val attempt = event(type, if (ourShot) flow.shooterId else null, flow.period, flow.clockSecRemaining).copy(
+                freeThrowNumber = flow.completed + 1, freeThrowTotal = flow.attempts,
                 teamScoreAtEvent = computeTeamScore(events) + if (ourShot && made) 1 else 0,
                 opponentScoreAtEvent = computeOppScore(events) + if (!ourShot && made) 1 else 0)
             val final = flow.completed + 1 == flow.attempts

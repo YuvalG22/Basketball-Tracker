@@ -42,7 +42,12 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
     val selected = players[s.selectedPlayerId]
     val available =
         !saving && !s.isEnded && pending == null && rebound == null && foulDrawn == null && foulFlow == null && turnover == null
+    LaunchedEffect(s.needsJumpBall, s.needsLegacyPossession, saving) {
+        if (!saving && (s.needsJumpBall || s.needsLegacyPossession)) vm.setClockRunning(false)
+    }
     val playerEnabled = available && selected != null && (box[selected.id]?.pf ?: 0) < 5
+    var outOfBounds by rememberSaveable { mutableStateOf(false) }
+    var legacyWinner by rememberSaveable { mutableStateOf<String?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var substitutes by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -125,6 +130,8 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                         .fillMaxWidth()
                         .heightIn(min = 112.dp),
                     hasError = error != null,
+                    possession = s.possession,
+                    onFlipPossession = vm::flipPossession,
                 )
                 else Column(
                     Modifier
@@ -132,12 +139,24 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                         .padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        "Our team ${computeTeamScore(s.events)} - ${computeOppScore(s.events)} ${s.opponentName}",
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (s.possession != "opponent") {
+                            PossessionArrow(s.possession, vm::flipPossession, available)
+                        }
+                        Text(
+                            "Our team ${computeTeamScore(s.events)} - ${computeOppScore(s.events)} ${s.opponentName}",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        if (s.possession == "opponent") {
+                            PossessionArrow(s.possession, vm::flipPossession, available)
+                        }
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -217,36 +236,13 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                                         .height(actionsHeight),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Box(
-                                        Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight(),
-                                        contentAlignment = Alignment.TopStart
-                                    ) {
-                                        buttons(
-                                            Modifier
-                                                .widthIn(max = 160.dp)
-                                                .fillMaxWidth()
-                                                .fillMaxHeight()
-                                                .verticalScroll(rememberScrollState()),
-                                            false
-                                        )
-                                    }
-                                    Box(
-                                        Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight(),
-                                        contentAlignment = Alignment.TopEnd
-                                    ) {
-                                        buttons(
-                                            Modifier
-                                                .widthIn(max = 160.dp)
-                                                .fillMaxWidth()
-                                                .fillMaxHeight()
-                                                .verticalScroll(rememberScrollState()),
-                                            true
-                                        )
-                                    }
+                                    buttons(Modifier.width(160.dp).fillMaxHeight()
+                                        .verticalScroll(rememberScrollState()), false)
+                                    TeamShootingPanel(s.events, s.opponentName,
+                                        Modifier.weight(1f).fillMaxHeight()
+                                            .verticalScroll(rememberScrollState()))
+                                    buttons(Modifier.width(160.dp).fillMaxHeight()
+                                        .verticalScroll(rememberScrollState()), true)
                                 }
                             }
                         }
@@ -281,6 +277,8 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                                 available,
                                 Modifier,
                             )
+                            TeamShootingPanel(s.events, s.opponentName,
+                                Modifier.fillMaxWidth().padding(vertical = 8.dp))
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -409,6 +407,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                 vm::cancelFoulFlow,
                 saving,
                 error,
+                onOffensiveFoul = vm::chooseOffensiveFoul,
                 roster = s.players
             )
         }
@@ -442,7 +441,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                         )
                     },
                     onOpponentRebound = { vm.confirmRebound(null) },
-                    onOutOfBounds = { vm.dismissReboundPicker(outOfBounds = true) },
+                    onOutOfBounds = { vm.pauseForOutOfBounds(); outOfBounds = true },
                     onClose = { if (pendingRebound.choosingBlocker) vm.cancelBlockChoice() else vm.dismissReboundPicker() },
                     saving = saving,
                     error = error,
@@ -451,6 +450,26 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                 )
             }
         }
+        if (outOfBounds && rebound != null) AlertDialog(
+            onDismissRequest = { if (!saving) outOfBounds = false },
+            title = { Text("Out of bounds — whose ball?") },
+            confirmButton = { TextButton(onClick = { vm.awardOutOfBounds("team"); outOfBounds = false }, enabled = !saving) { Text("Our ball") } },
+            dismissButton = { TextButton(onClick = { vm.awardOutOfBounds("opponent"); outOfBounds = false }, enabled = !saving) { Text("Opponent ball") } }
+        )
+        if (!saving && (s.needsJumpBall || s.needsLegacyPossession)) AlertDialog(
+            onDismissRequest = {},
+            title = { Text(if (s.needsLegacyPossession && legacyWinner != null) "Who has possession now?" else "Who won the jump ball?") },
+            text = { Text(if (s.needsLegacyPossession) "Initialize possession for this existing game."
+                else "Selecting the winner starts the game clock.") },
+            confirmButton = { TextButton(onClick = {
+                if (s.needsLegacyPossession && legacyWinner == null) legacyWinner = "team"
+                else { vm.chooseJumpBall(legacyWinner ?: "team", if (s.needsLegacyPossession) "team" else null); legacyWinner = null }
+            }) { Text("Our team") } },
+            dismissButton = { TextButton(onClick = {
+                if (s.needsLegacyPossession && legacyWinner == null) legacyWinner = "opponent"
+                else { vm.chooseJumpBall(legacyWinner ?: "opponent", if (s.needsLegacyPossession) "opponent" else null); legacyWinner = null }
+            }) { Text(s.opponentName.ifBlank { "Opponent" }) } }
+        )
         if (substitutes) AlertDialog(
             onDismissRequest = { substitutes = false },
             modifier = Modifier

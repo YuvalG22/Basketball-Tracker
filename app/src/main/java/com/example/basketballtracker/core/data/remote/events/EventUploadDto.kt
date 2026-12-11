@@ -24,4 +24,9 @@ data class EventUploadDto(
     val actionGroupId: String? = null,
     val expectedGameVersion: Long? = null,
     val turnoverCause: String? = null,
+    val possessionTeam: String? = null,
+    val freeThrowNumber: Int? = null,
+    val freeThrowTotal: Int? = null,
+    val foulKind: String? = null,
+
 )

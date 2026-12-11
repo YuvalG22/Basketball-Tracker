@@ -31,4 +31,9 @@ data class EventEntity(
     @ColumnInfo(defaultValue = "0") val localRevision: Long = 0,
     @ColumnInfo(defaultValue = "0") val serverVersion: Long = 0,
     val turnoverCause: String? = null,
+    val possessionTeam: String? = null,
+    val freeThrowNumber: Int? = null,
+    val freeThrowTotal: Int? = null,
+    val foulKind: String? = null,
+
 )

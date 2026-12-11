@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -56,7 +57,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -106,6 +111,8 @@ fun ScoreBoardPanel(
     awayFouls: Int,
     modifier: Modifier,
     hasError: Boolean = false,
+    possession: String? = null,
+    onFlipPossession: () -> Unit = {},
 ) {
     Card(
         modifier,
@@ -123,6 +130,8 @@ fun ScoreBoardPanel(
             onAdjustPeriod = onAdjustPeriod,
             homeFouls = homeFouls,
             awayFouls = awayFouls,
+            possession = possession,
+            scoreAccessory = { PossessionArrow(possession, onFlipPossession, enabled && !isEnded) },
             centerContent = {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -278,6 +287,8 @@ fun ScoreBoard(
     homeFouls: Int,
     awayFouls: Int,
     centerContent: (@Composable () -> Unit)? = null,
+    scoreAccessory: (@Composable () -> Unit)? = null,
+    possession: String? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -295,6 +306,7 @@ fun ScoreBoard(
             teamScore,
             fouls = homeFouls,
             label = if (isHomeGame) "HOME" else "AWAY",
+            scoreAccessory = if (possession != "opponent") scoreAccessory else null,
         )
         if (centerContent != null) {
             centerContent()
@@ -310,6 +322,7 @@ fun ScoreBoard(
             opponentScore,
             fouls = awayFouls,
             label = if (isHomeGame) "AWAY" else "HOME",
+            scoreAccessory = if (possession == "opponent") scoreAccessory else null,
         )
         Box(
             Modifier.width(10.dp).fillMaxHeight().background(Color(0xFF8185F5))
@@ -395,12 +408,15 @@ fun ClockControls(
 }
 
 @Composable
-fun RowScope.RightTeamScore(name: String, score: Int, fouls: Int, label: String) {
+fun RowScope.RightTeamScore(name: String, score: Int, fouls: Int, label: String,
+    scoreAccessory: (@Composable () -> Unit)? = null) {
     Row(
         modifier = Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.width(128.dp), contentAlignment = Alignment.CenterEnd) {
+        Row(Modifier.widthIn(min = 128.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End) {
+            scoreAccessory?.invoke()
             RightAnimatedScore(score)
         }
         Spacer(modifier = Modifier.width(8.dp))
@@ -436,7 +452,8 @@ fun RowScope.RightTeamScore(name: String, score: Int, fouls: Int, label: String)
 }
 
 @Composable
-fun RowScope.LeftTeamScore(name: String, score: Int, fouls: Int, label: String) {
+fun RowScope.LeftTeamScore(name: String, score: Int, fouls: Int, label: String,
+    scoreAccessory: (@Composable () -> Unit)? = null) {
     Row(
         modifier = Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically,
@@ -473,8 +490,9 @@ fun RowScope.LeftTeamScore(name: String, score: Int, fouls: Int, label: String) 
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Box(Modifier.width(128.dp), contentAlignment = Alignment.CenterStart) {
+        Row(Modifier.widthIn(min = 128.dp), verticalAlignment = Alignment.CenterVertically) {
             LeftAnimatedScore(score)
+            scoreAccessory?.invoke()
         }
     }
 }
@@ -629,5 +647,18 @@ private fun ClockAdjustRow(
         ) {
             Text("+ $label", fontWeight = FontWeight.Black)
         }
+    }
+}
+
+@Composable
+fun PossessionArrow(possession: String?, onFlip: () -> Unit, enabled: Boolean) {
+    val teamPointsLeft = LocalLayoutDirection.current == LayoutDirection.Ltr
+    TextButton(onClick = onFlip, enabled = enabled && possession != null,
+        modifier = Modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD600))) {
+        Text(if (possession == null) "—" else if ((possession == "team") == teamPointsLeft) "◀" else "▶",
+            fontSize = 26.sp, modifier = Modifier.semantics {
+                contentDescription = "Possession: " + (possession ?: "unknown") + "; tap to flip"
+            })
     }
 }

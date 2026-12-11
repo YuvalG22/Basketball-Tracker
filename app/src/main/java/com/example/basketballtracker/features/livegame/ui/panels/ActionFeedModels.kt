@@ -5,7 +5,7 @@ import com.example.basketballtracker.features.livegame.domain.LiveEvent
 import com.example.basketballtracker.features.livegame.domain.formatEventPBP
 import com.example.basketballtracker.features.livegame.domain.withRunningScores
 
-internal data class ActionFeedRow(val type: EventType, val playerId: Long?)
+internal data class ActionFeedRow(val type: EventType, val playerId: Long?, val possessionTeam: String? = null)
 
 internal data class ActionFeedCard(val key: String, val events: List<LiveEvent>) {
     val first get() = events.first()
@@ -18,7 +18,7 @@ internal data class ActionFeedCard(val key: String, val events: List<LiveEvent>)
         EventType.FT_MISS, EventType.OPP_FT_MISS -> "FREE THROW MISSED"
         EventType.TOV, EventType.OPP_TOV -> "TURNOVER"
         EventType.BLK, EventType.OPP_BLK -> "BLOCK"
-        EventType.PF, EventType.OPP_PF -> "FOUL"
+        EventType.PF, EventType.OPP_PF -> if (events.any { it.foulKind == "OFFENSIVE" }) "OFFENSIVE FOUL" else "FOUL"
         EventType.TECH_PLAYER, EventType.TECH_BENCH, EventType.TECH_COACH,
         EventType.OPP_TECH_PLAYER, EventType.OPP_TECH_BENCH, EventType.OPP_TECH_COACH -> "TECHNICAL FOUL"
         EventType.SUB_IN, EventType.SUB_OUT -> "SUBSTITUTION"
@@ -28,7 +28,7 @@ internal data class ActionFeedCard(val key: String, val events: List<LiveEvent>)
     }
     val rows get() = buildList {
         events.forEach { event ->
-            add(ActionFeedRow(event.type, event.playerId))
+            add(ActionFeedRow(event.type, event.playerId, event.possessionTeam))
             val assist = event.assistedByPlayerId
             if (assist != null && event.type in setOf(EventType.TWO_MADE, EventType.THREE_MADE) &&
                 events.none { it.type == EventType.AST && it.playerId == assist }) {
@@ -67,6 +67,8 @@ internal fun actionBadge(type: EventType): String = when (type) {
     EventType.TECH_COACH, EventType.OPP_TECH_COACH -> "TECH-C"
     EventType.SUB_IN -> "IN"
     EventType.SUB_OUT -> "OUT"
+    EventType.JUMP_BALL -> "JUMP"
+    EventType.POSSESSION_AWARD -> "BALL"
     EventType.PERIOD_START -> "START"
     EventType.PERIOD_END -> "END"
 }

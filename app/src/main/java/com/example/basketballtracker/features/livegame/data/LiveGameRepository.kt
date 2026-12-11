@@ -194,7 +194,7 @@ class LiveGameRepository(
             edit.validateChangesFrom(old.toDomain().toEdit())
             old.copy(type = edit.type.name, playerId = edit.playerId, assistedByPlayerId = edit.assistedByPlayerId,
                 period = edit.period, clockSecRemaining = edit.clockSecRemaining,
-                shotX = edit.shotX, shotY = edit.shotY, shotDistance = edit.shotDistance, turnoverCause = edit.turnoverCause)
+                shotX = edit.shotX, shotY = edit.shotY, shotDistance = edit.shotDistance, turnoverCause = edit.turnoverCause, possessionTeam = edit.possessionTeam)
         }
         // Statistics count AST events, so adding an assist also creates its linked event.
         val assists = replacements.filter { shot -> shot.type in EventEdit.madeFieldGoals.map { it.name } &&
@@ -218,6 +218,8 @@ internal fun EventEntity.toDomain() = LiveEvent(
     id = id,
     actionGroupId = actionGroupId,
     turnoverCause = turnoverCause,
+    possessionTeam = possessionTeam, freeThrowNumber = freeThrowNumber,
+    freeThrowTotal = freeThrowTotal, foulKind = foulKind,
     sourceOrder = sourceOrder ?: id,
     orderKey = remoteId ?: id.toString().padStart(20, '0'),
     gameId = gameId,

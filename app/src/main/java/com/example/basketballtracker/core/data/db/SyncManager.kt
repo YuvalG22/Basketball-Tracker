@@ -6,6 +6,8 @@ import com.example.basketballtracker.core.data.db.entities.*
 import com.example.basketballtracker.core.data.mapper.toUploadDto
 import com.example.basketballtracker.core.data.remote.events.*
 import com.example.basketballtracker.core.data.remote.games.GameApi
+import com.example.basketballtracker.core.data.remote.games.FoulDraftSnapshot
+import com.example.basketballtracker.core.data.remote.games.LiveHeartbeat
 import com.example.basketballtracker.core.data.remote.players.PlayerApi
 import com.example.basketballtracker.core.data.remote.roster.*
 import com.example.basketballtracker.core.data.remote.stats.StatsApi
@@ -44,15 +46,23 @@ class SyncManager(
         lock.withLock { checkProtocol(); upload() }
     }
 
-    suspend fun publishLiveClock(gameId: Long, publishClock: Boolean = false) {
-        val game = gameDao.getById(gameId) ?: return
-        val remoteId = game.remoteId ?: return
-        if (game.status != GameStatus.LIVE || game.isDeleted || game.syncStatus != "SYNCED") return
-        val elapsed = if (game.isClockRunning && game.lastClockStartedAt != null)
-            ((System.currentTimeMillis() - game.lastClockStartedAt) / 1000).coerceAtLeast(0).toInt() else 0
-        gameApi.heartbeat(remoteId, com.example.basketballtracker.core.data.remote.games.LiveHeartbeat(
-            game.currentPeriod, (game.clockSecRemaining - elapsed).coerceAtLeast(0),
-            game.isClockRunning, game.localRevision, publishClock))
+    suspend fun publishLiveClock(gameId: Long, publishClock: Boolean = false) = lock.withLock {
+        suspend fun readSnapshot(): Pair<String, LiveHeartbeat>? {
+            val game = gameDao.getById(gameId) ?: return null
+            val remoteId = game.remoteId ?: return null
+            if (game.status != GameStatus.LIVE || game.isDeleted || game.syncStatus != "SYNCED") return null
+            val draft = FoulDraftSnapshot.parse(eventDao.getDraft(gameId))?.takeIf { it.period == game.currentPeriod }
+            val shooter = draft?.shooterId?.let { playerDao.getPlayerById(it) }
+            val elapsed = if (game.isClockRunning && game.lastClockStartedAt != null)
+                ((System.currentTimeMillis() - game.lastClockStartedAt) / 1000).coerceAtLeast(0).toInt() else 0
+            return remoteId to LiveHeartbeat(game.currentPeriod, (game.clockSecRemaining - elapsed).coerceAtLeast(0),
+                game.isClockRunning, game.localRevision, publishClock, game.possession,
+                foulState = draft?.liveState(shooter?.name))
+        }
+        // Read the persisted draft and revision together, including after app recovery.
+        val snapshot = if (database != null) database.withTransaction { readSnapshot() } else readSnapshot()
+        snapshot?.let { (remoteId, heartbeat) -> gameApi.heartbeat(remoteId, heartbeat) }
+        Unit
     }
 
     suspend fun synchronize() = lock.withLock {
@@ -182,7 +192,8 @@ class SyncManager(
                 val assist = e.assistedByPlayerId?.let { playerDao.getPlayerById(it)?.remoteId ?: error("Assist player upload pending") }
                 EventUploadDto(e.sourceOrder ?: e.id, e.gameId, e.playerId, e.assistedByPlayerId, gameId, player, assist,
                     e.type, e.period, e.clockSecRemaining, e.createdAt, e.teamScoreAtEvent, e.opponentScoreAtEvent,
-                    e.shotX, e.shotY, e.shotDistance, syncKey = e.syncKey, actionGroupId = e.actionGroupId, expectedGameVersion = game.serverVersion, turnoverCause = e.turnoverCause)
+                    e.shotX, e.shotY, e.shotDistance, syncKey = e.syncKey, actionGroupId = e.actionGroupId, expectedGameVersion = game.serverVersion, turnoverCause = e.turnoverCause, possessionTeam = e.possessionTeam,
+                    freeThrowNumber = e.freeThrowNumber, freeThrowTotal = e.freeThrowTotal, foulKind = e.foulKind)
             }
             eventDao.markUploading(current.map { it.id })
             val responses = eventApi.uploadEvents(uploads)
@@ -249,7 +260,7 @@ class SyncManager(
             gameDao.upsertFromCloud(games.map { g ->
                 val old = gameDao.getLocalIdByRemoteId(g.id)?.let { gameDao.getById(it) }
                     ?: g.sync_key?.let { gameDao.getBySyncKey(it) }
-                GameEntity(opponentName = g.opponent_name, isHomeGame = g.is_home_game, roundNumber = g.round_number,
+                GameEntity(possession = g.possession, opponentName = g.opponent_name, isHomeGame = g.is_home_game, roundNumber = g.round_number,
                     isPlayoff = g.is_playoff, playoffStage = g.playoff_stage, playoffGameNumber = g.playoff_game_number,
                     gameDateEpoch = g.game_date_epoch, createdAt = g.created_at, quarterLengthSec = g.quarter_length_sec,
                     quartersCount = g.quarters_count, teamScore = g.team_score, opponentScore = g.opponent_score,
@@ -277,7 +288,8 @@ class SyncManager(
                     shotX = e.shot_x, shotY = e.shot_y, shotDistance = e.shot_distance, remoteId = e.id,
                     syncStatus = if (e.is_deleted) "DELETED" else "SYNCED",
                     syncKey = old?.syncKey ?: e.sync_key ?: java.util.UUID.randomUUID().toString(),
-                    serverVersion = e.server_version, actionGroupId = e.action_group_id, turnoverCause = e.turnover_cause, sourceOrder = e.local_id ?: old?.sourceOrder)
+                    serverVersion = e.server_version, actionGroupId = e.action_group_id, turnoverCause = e.turnover_cause, possessionTeam = e.possession_team,
+                    freeThrowNumber = e.free_throw_number, freeThrowTotal = e.free_throw_total, foulKind = e.foul_kind, sourceOrder = e.local_id ?: old?.sourceOrder)
             })
             // The complete snapshot also recovers hard deletions made by legacy servers.
             val eventIds = events.map { it.id }.toHashSet()

@@ -7,6 +7,7 @@ import com.example.basketballtracker.core.data.remote.games.GameUploadDto
 fun GameEntity.toUploadDto(): GameUploadDto {
     return GameUploadDto(
         localId = id,
+        possession = possession,
         opponentName = opponentName,
         isHomeGame = isHomeGame,
         roundNumber = roundNumber,
@@ -35,6 +36,7 @@ fun GameEntity.toUploadDto(): GameUploadDto {
 fun GameRemoteDto.toEntity(): GameEntity {
     return GameEntity(
         id = local_id ?: 0,
+        possession = possession,
         opponentName = opponent_name,
         isHomeGame = is_home_game,
         roundNumber = round_number,

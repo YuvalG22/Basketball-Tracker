@@ -1,6 +1,7 @@
 package com.example.basketballtracker.core.data.db.dao
 
 import androidx.room.*
+import com.example.basketballtracker.features.livegame.data.toDomain
 import com.example.basketballtracker.core.data.db.entities.EventEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -9,6 +10,18 @@ interface EventDao {
     @Transaction
     suspend fun persistRecording(writes: List<suspend () -> Unit>) {
         writes.forEach { it() }
+    }
+
+    @Query("SELECT currentPeriod FROM games WHERE id = :gameId")
+    suspend fun possessionPeriod(gameId: Long): Int
+
+    @Query("UPDATE games SET possession = :team, localRevision = localRevision + 1, mutationKey = lower(hex(randomblob(16))), syncStatus = 'PENDING' WHERE id = :gameId AND possession IS NOT :team")
+    suspend fun savePossession(gameId: Long, team: String?)
+
+    @Transaction
+    suspend fun refreshPossession(gameId: Long) {
+        savePossession(gameId, com.example.basketballtracker.features.livegame.domain.computePossession(
+            getEvents(gameId).map { it.toDomain() }, possessionPeriod(gameId)))
     }
 
     @Query("SELECT remoteId FROM events WHERE syncStatus = 'SYNCED' AND remoteId IS NOT NULL")
@@ -23,6 +36,9 @@ interface EventDao {
     @Query("DELETE FROM pending_actions WHERE gameId = :gameId")
     suspend fun clearDraft(gameId: Long)
 
+    @Query("UPDATE games SET localRevision = localRevision + 1, mutationKey = lower(hex(randomblob(16))), syncStatus = 'PENDING' WHERE id = :gameId")
+    suspend fun markPendingActionChanged(gameId: Long)
+
     @Transaction
     suspend fun advancePendingAction(gameId: Long, expected: String?, events: List<EventEntity>, next: String?) {
         check(canRecord(gameId)) { "The game is closed." }
@@ -30,6 +46,8 @@ interface EventDao {
         require(events.all { it.gameId == gameId })
         recordAction(events)
         if (next == null) clearDraft(gameId) else saveDraft(gameId, next)
+        // Draft-only choices also invalidate heartbeats from an earlier foul step.
+        markPendingActionChanged(gameId)
     }
 
     @Transaction
@@ -78,6 +96,7 @@ interface EventDao {
         val group = event.actionGroupId?.let { getGroup(gameId, it) } ?: listOf(event)
         group.forEach { markPendingDelete(it.id) }
         if (group.any { it.type in scoringTypes }) refreshGameScore(gameId)
+        refreshPossession(gameId)
     }
 
     @Transaction
@@ -110,6 +129,7 @@ interface EventDao {
                 syncStatus = "PENDING", localRevision = 0, serverVersion = 0))
         }
         refreshGameScore(gameId)
+        refreshPossession(gameId)
     }
 
     @Transaction
@@ -118,6 +138,7 @@ interface EventDao {
         val group = last.actionGroupId?.let { getGroup(gameId, it) } ?: listOf(last)
         group.forEach { markPendingDelete(it.id) }
         if (group.any { it.type in scoringTypes }) refreshGameScore(gameId)
+        refreshPossession(gameId)
         return last
     }
 
@@ -152,6 +173,7 @@ interface EventDao {
             timestamp = maxOf(timestamp + 1, it.createdAt)
             it.copy(createdAt = timestamp, actionGroupId = it.actionGroupId ?: group)
         })
+        refreshPossession(events.first().gameId)
         if (events.any { it.type in scoringTypes }) refreshGameScore(events.first().gameId)
         if (events.any { it.type in setOf("TWO_MADE", "THREE_MADE", "OPP_TWO_MADE", "OPP_THREE_MADE") })
             clearDraft(events.first().gameId)

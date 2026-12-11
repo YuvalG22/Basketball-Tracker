@@ -53,4 +53,5 @@ data class GameScoreUpdateDto(
     val teamScore: Int,
     val opponentScore: Int
 )
-data class LiveHeartbeat(val period: Int, val remaining: Int, val running: Boolean, val clientRevision: Long, val publishClock: Boolean = false)
+data class LiveHeartbeat(val period: Int, val remaining: Int, val running: Boolean, val clientRevision: Long, val publishClock: Boolean = false, val possession: String? = null, val possessionRecorded: Boolean = true,
+    val foulState: LiveFoulState? = null, val foulStateRecorded: Boolean = true)

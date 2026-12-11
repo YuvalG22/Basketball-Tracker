@@ -92,6 +92,10 @@ data class EventRemoteDto(
     val assisted_by_player_remote_id: String?,
     val action_group_id: String? = null,
     val turnover_cause: String? = null,
+    val possession_team: String? = null,
+    val free_throw_number: Int? = null,
+    val free_throw_total: Int? = null,
+    val foul_kind: String? = null,
     val sync_key: String? = null,
     val server_version: Long = 0,
     val is_deleted: Boolean = false,)

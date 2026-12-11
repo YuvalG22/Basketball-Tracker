@@ -3,6 +3,8 @@ package com.example.basketballtracker.core.data.remote.games
 import com.google.gson.annotations.SerializedName
 
 data class GameUploadDto(
+    val possession: String? = null,
+    val possessionRecorded: Boolean = true,
     val localId: Long?,
     val opponentName: String?,
     val isHomeGame: Boolean,
@@ -30,6 +32,7 @@ data class GameUploadDto(
 
 data class GameRemoteDto(
     val id: String,
+    val possession: String? = null,
 
     @SerializedName("local_id")
     val local_id: Long?,

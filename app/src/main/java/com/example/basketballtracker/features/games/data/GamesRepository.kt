@@ -139,13 +139,11 @@ class GamesRepository(private val gameDao: GameDao, private val gameApi: GameApi
         isRunning: Boolean,
         lastStartedAt: Long?
     ) {
-        gameDao.updateLiveState(
-            gameId,
-            period,
-            secRemaining,
-            isRunning,
-            lastStartedAt
-        )
+        val write: suspend () -> Unit = {
+            gameDao.updateLiveState(gameId, period, secRemaining, isRunning, lastStartedAt)
+            database?.eventDao()?.refreshPossession(gameId)
+        }
+        if (database != null) database.withTransaction { write() } else write()
         val now = android.os.SystemClock.elapsedRealtime()
         if (!isRunning || now - lastClockRequest >= 5_000) {
             lastClockRequest = now

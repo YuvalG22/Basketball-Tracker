@@ -72,6 +72,13 @@ fun EventEditDialog(
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 drafts.forEachIndexed { index, edit ->
+                    if (edit.type in setOf(EventType.JUMP_BALL, EventType.POSSESSION_AWARD)) {
+                        Text("Awarded to: " + if (edit.possessionTeam == "team") "Our team" else opponentName)
+                        Row {
+                            TextButton(onClick = { drafts[index] = edit.copy(possessionTeam = "team") }, enabled = !saving) { Text("Our team") }
+                            TextButton(onClick = { drafts[index] = edit.copy(possessionTeam = "opponent") }, enabled = !saving) { Text(opponentName) }
+                        }
+                    }
                     if (index > 0) HorizontalDivider()
                     Text(editTitle(edit.type), style = MaterialTheme.typography.titleSmall)
                     Text("${periodLabel(edit.period)} \u00b7 ${formatClock(edit.clockSecRemaining)}", style = MaterialTheme.typography.bodySmall)

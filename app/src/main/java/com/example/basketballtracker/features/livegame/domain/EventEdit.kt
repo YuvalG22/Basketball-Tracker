@@ -14,7 +14,8 @@ data class EventEdit(
     val shotY: Float?,
     val shotDistance: Float?,
     val turnoverCause: String?,
-    val removed: Boolean = false
+    val removed: Boolean = false,
+    val possessionTeam: String? = null
 ) {
     fun withShotLocation(x: Float, y: Float): EventEdit {
         require(type in fieldGoals)
@@ -32,6 +33,7 @@ data class EventEdit(
 
     fun validateChangesFrom(original: EventEdit) {
         require(period == original.period && clockSecRemaining == original.clockSecRemaining) { "The event time cannot be changed." }
+        require(possessionTeam == original.possessionTeam || type in setOf(EventType.JUMP_BALL, EventType.POSSESSION_AWARD))
         val locationChanged = shotX != original.shotX || shotY != original.shotY
         if (original.type in fieldGoals && locationChanged) {
             require(shotX != null && shotY != null)
@@ -45,6 +47,8 @@ data class EventEdit(
 
     fun validate(quarterLengthSec: Int) {
         require(period > 0 && clockSecRemaining in 0..quarterLengthSec) { "Enter a valid period and clock." }
+        require(possessionTeam == null || possessionTeam in setOf("team", "opponent"))
+        require(type !in setOf(EventType.JUMP_BALL, EventType.POSSESSION_AWARD) || possessionTeam != null)
         val needsPlayer = type.requiresPlayer() || type in setOf(EventType.SUB_IN, EventType.SUB_OUT, EventType.TECH_PLAYER)
         require(!needsPlayer || playerId != null) { "Choose a player." }
         require(!type.isOpponentEvent() || playerId == null)
@@ -55,7 +59,7 @@ data class EventEdit(
         require(shotX == null || (shotX.isFinite() && shotX in 0f..15f)) { "Shot X must be between 0 and 15." }
         require(shotY == null || (shotY.isFinite() && shotY in 0f..14f)) { "Shot Y must be between 0 and 14." }
         require(shotDistance == null || (shotDistance.isFinite() && shotDistance >= 0)) { "Enter a valid shot distance." }
-        require(turnoverCause == null || (type in turnovers && turnoverCause in setOf("STEAL", "OUT_OF_BOUNDS", "OTHER")))
+        require(turnoverCause == null || (type in turnovers && turnoverCause in setOf("STEAL", "OUT_OF_BOUNDS", "OTHER", "OFFENSIVE_FOUL")))
     }
 
     companion object {
@@ -67,7 +71,7 @@ data class EventEdit(
 }
 
 fun LiveEvent.toEdit() = EventEdit(id, type, playerId, assistedByPlayerId, period, clockSecRemaining,
-    shotX, shotY, shotDistance, turnoverCause)
+    shotX, shotY, shotDistance, turnoverCause, possessionTeam = possessionTeam)
 
 fun isThreePointLocation(x: Float, y: Float): Boolean =
     if (y <= 2.99f) x <= 0.9f || x >= 14.1f else calculateShotDistance(x, y) >= 6.75f

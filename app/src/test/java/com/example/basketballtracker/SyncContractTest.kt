@@ -11,6 +11,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SyncContractTest {
+    @Test fun possessionSnapshotCanPublishUnknownDespiteGsonOmittingNullFields() {
+        val game = GameEntity(opponentName = "Test", roundNumber = 1, gameDateEpoch = 1, createdAt = 1)
+        val unknown = Gson().toJsonTree(game.toUploadDto()).asJsonObject
+        assertTrue(unknown["possessionRecorded"].asBoolean)
+        assertFalse(unknown.has("possession"))
+        val known = Gson().toJsonTree(game.copy(possession = "opponent").toUploadDto()).asJsonObject
+        assertEquals("opponent", known["possession"].asString)
+        val event = EventEntity(gameId = 1, playerId = null, type = "FT_MADE", period = 1,
+            clockSecRemaining = 200, createdAt = 1, freeThrowNumber = 2, freeThrowTotal = 2)
+        assertEquals(2, event.toDomain().freeThrowNumber)
+        assertEquals(2, event.toDomain().freeThrowTotal)
+        val award = event.copy(type = "POSSESSION_AWARD", possessionTeam = "team")
+        assertEquals("team", award.toDomain().possessionTeam)
+    }
     @Test fun uploadCarriesStableIdentityRevisionSeasonAndExplicitBooleanFields() {
         val g = GameEntity(opponentName = "Test", roundNumber = 1, gameDateEpoch = 1, createdAt = 1,
             isHomeGame = true, season = "26/27", localRevision = 7, serverVersion = 3)

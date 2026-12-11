@@ -259,3 +259,13 @@ val MIGRATION_25_26 = object : Migration(25, 26) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_events_gameId_createdAt ON events(gameId, createdAt)")
     }
 }
+
+val MIGRATION_26_27 = object : Migration(26, 27) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE games ADD COLUMN possession TEXT")
+        db.execSQL("ALTER TABLE events ADD COLUMN possessionTeam TEXT")
+        db.execSQL("ALTER TABLE events ADD COLUMN freeThrowNumber INTEGER")
+        db.execSQL("ALTER TABLE events ADD COLUMN freeThrowTotal INTEGER")
+        db.execSQL("ALTER TABLE events ADD COLUMN foulKind TEXT")
+    }
+}

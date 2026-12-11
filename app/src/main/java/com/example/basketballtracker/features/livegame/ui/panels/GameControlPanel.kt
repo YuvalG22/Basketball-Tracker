@@ -196,7 +196,7 @@ private fun ActionFeedItem(
                 "OTHER" -> Text("Other", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             card.rows.forEach { row ->
-                val opponent = row.type.isOpponentEvent()
+                val opponent = row.possessionTeam == "opponent" || row.type.isOpponentEvent()
                 val actor = if (opponent) opponentName else row.playerId?.let { playersById[it] }
                     ?.let { "${it.number}. ${formatPlayerName(it.name)}" } ?: "Team"
                 Row(
