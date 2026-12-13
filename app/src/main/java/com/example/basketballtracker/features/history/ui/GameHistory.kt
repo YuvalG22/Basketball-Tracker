@@ -50,7 +50,8 @@ import com.example.basketballtracker.core.data.db.entities.GameEntity
 import com.example.basketballtracker.features.history.state.GamesHistoryViewModel
 import com.example.basketballtracker.features.summary.ui.SummaryTopBar
 
-private val HistoryAccent = SportsColors.Accent
+private val HistoryAccent: androidx.compose.ui.graphics.Color
+    @Composable get() = SportsColors.Accent
 
 @Composable
 fun GamesHistoryScreen(
@@ -344,7 +345,7 @@ fun ResultScoreBadge(text: String, teamScore: Int, opponentScore: Int) {
     ) {
         Text(
             text = "$text $teamScore - $opponentScore",
-            color = SportsColors.OnAccent,
+            color = if (text == "W") SportsColors.OnAccent else SportsColors.OnRed,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Black,
         )

@@ -471,6 +471,7 @@ fun ShotChart(
             contentScale = ContentScale.FillBounds
         )
 
+        val shotColors = SportsColors
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -496,7 +497,7 @@ fun ShotChart(
                 val strokeWidth = if (isPhone) 10f else 6f
                 if (isMade) {
                     drawCircle(
-                        color = SportsColors.Green,
+                        color = shotColors.ShotMade,
                         radius = size,
                         center = Offset(
                             x = (x / 15f) * courtW,
@@ -506,13 +507,13 @@ fun ShotChart(
                     )
                 } else {
                     drawLine(
-                        color = SportsColors.Red,
+                        color = shotColors.ShotMissed,
                         start = Offset(center.x - size, center.y - size),
                         end = Offset(center.x + size, center.y + size),
                         strokeWidth = strokeWidth
                     )
                     drawLine(
-                        color = SportsColors.Red,
+                        color = shotColors.ShotMissed,
                         start = Offset(center.x - size, center.y + size),
                         end = Offset(center.x + size, center.y - size),
                         strokeWidth = strokeWidth

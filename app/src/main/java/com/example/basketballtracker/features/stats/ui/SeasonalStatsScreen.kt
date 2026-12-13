@@ -56,9 +56,12 @@ import com.example.basketballtracker.features.stats.state.SeasonStatsViewModel
 import com.example.basketballtracker.features.stats.state.StatsDisplayMode
 import com.example.basketballtracker.features.summary.ui.SummaryTopBar
 
-private val StatsAccent = SportsColors.Accent
-private val CardDark = SportsColors.Surface
-private val CardBorder = SportsColors.Text.copy(alpha = 0.10f)
+private val StatsAccent: androidx.compose.ui.graphics.Color
+    @Composable get() = SportsColors.Accent
+private val CardDark: androidx.compose.ui.graphics.Color
+    @Composable get() = SportsColors.Surface
+private val CardBorder: androidx.compose.ui.graphics.Color
+    @Composable get() = SportsColors.Text.copy(alpha = 0.10f)
 
 @Composable
 fun SeasonStatsScreen(

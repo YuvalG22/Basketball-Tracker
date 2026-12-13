@@ -146,6 +146,7 @@ private fun ShotLocationPicker(edit: EventEdit, enabled: Boolean, onLocation: (F
             }) {
             Image(painterResource(R.drawable.court_15x14_original_parquet), contentDescription = "Shot location court",
                 modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+            val shotColors = SportsColors
             Canvas(Modifier.matchParentSize()) {
                 val x = edit.shotX
                 val y = edit.shotY
@@ -153,12 +154,12 @@ private fun ShotLocationPicker(edit: EventEdit, enabled: Boolean, onLocation: (F
                     val center = Offset(x / 15f * size.width, y / 14f * size.height)
                     val made = edit.type in EventEdit.madeFieldGoals || edit.type in setOf(EventType.OPP_TWO_MADE, EventType.OPP_THREE_MADE)
                     val radius = 7.dp.toPx()
-                    drawCircle(SportsColors.Text, radius + 2.dp.toPx(), center)
-                    if (made) drawCircle(SportsColors.Green, radius, center, style = Stroke(3.dp.toPx()))
+                    drawCircle(shotColors.Text, radius + 2.dp.toPx(), center)
+                    if (made) drawCircle(shotColors.ShotMade, radius, center, style = Stroke(3.dp.toPx()))
                     else {
                         val d = radius * .7f
-                        drawLine(SportsColors.Red, center - Offset(d, d), center + Offset(d, d), 3.dp.toPx())
-                        drawLine(SportsColors.Red, center + Offset(-d, d), center + Offset(d, -d), 3.dp.toPx())
+                        drawLine(shotColors.ShotMissed, center - Offset(d, d), center + Offset(d, d), 3.dp.toPx())
+                        drawLine(shotColors.ShotMissed, center + Offset(-d, d), center + Offset(d, -d), 3.dp.toPx())
                     }
                 }
             }

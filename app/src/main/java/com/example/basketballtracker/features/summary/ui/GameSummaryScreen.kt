@@ -70,7 +70,8 @@ import com.example.basketballtracker.features.core.ui.components.SectionTitle
 import kotlin.collections.forEachIndexed
 import kotlin.math.roundToInt
 
-private val SummaryAccent = SportsColors.Accent
+private val SummaryAccent: androidx.compose.ui.graphics.Color
+    @Composable get() = SportsColors.Accent
 private val BoxScoreRowHeight = 56.dp
 private val BoxScoreHeaderHeight = 40.dp
 
@@ -400,9 +401,9 @@ internal fun BoxScoreCard(
 
                         StatsHeader(sortColumn, ascending, onSort)
 
-                        starters.forEach { row ->
+                        starters.forEachIndexed { index, row ->
 
-                            StatsRow(row, onClick = { onPlayerClick(row.playerId) })
+                            StatsRow(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
 
                             DividerLine()
                         }
@@ -411,9 +412,9 @@ internal fun BoxScoreCard(
                             BenchDivider(false)
                         }
 
-                        bench.forEach { row ->
+                        bench.forEachIndexed { index, row ->
 
-                            StatsRow(row, onClick = { onPlayerClick(row.playerId) })
+                            StatsRow(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
 
                             DividerLine()
                         }
@@ -440,9 +441,9 @@ private fun FixedPlayersColumn(
 
         playerHeader()
 
-        starters.forEach { row ->
+        starters.forEachIndexed { index, row ->
 
-            PlayerCell(row, onClick = { onPlayerClick(row.playerId) })
+            PlayerCell(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
 
             DividerLine()
         }
@@ -451,9 +452,9 @@ private fun FixedPlayersColumn(
             BenchDivider(true)
         }
 
-        bench.forEach { row ->
+        bench.forEachIndexed { index, row ->
 
-            PlayerCell(row, onClick = { onPlayerClick(row.playerId) })
+            PlayerCell(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
 
             DividerLine()
         }
@@ -469,7 +470,7 @@ private fun PlayerHeader(sortColumn: String?, ascending: Boolean, onSort: () -> 
             .fillMaxWidth()
             .height(BoxScoreHeaderHeight)
             .clickable(role = Role.Button, onClickLabel = "Sort by player", onClick = onSort)
-            .background(SportsColors.Raised)
+            .background(SportsColors.BoxScoreSection)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -480,6 +481,7 @@ private fun PlayerHeader(sortColumn: String?, ascending: Boolean, onSort: () -> 
 @Composable
 private fun PlayerCell(
     row: GameSummaryPlayerRowUi,
+    striped: Boolean,
     onClick: () -> Unit
 ) {
 
@@ -487,6 +489,7 @@ private fun PlayerCell(
         modifier = Modifier
             .fillMaxWidth()
             .height(BoxScoreRowHeight)
+            .background(if (striped) SportsColors.BoxScoreStripe else SportsColors.Surface)
             .clickable(role = Role.Button, onClickLabel = "View ${row.playerName}'s game stats", onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.Center
@@ -515,6 +518,7 @@ private fun TeamPlayerTotalCell() {
         modifier = Modifier
             .fillMaxWidth()
             .height(BoxScoreRowHeight)
+            .background(SportsColors.BoxScoreSection)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -531,7 +535,8 @@ private fun TeamPlayerTotalCell() {
 private fun StatsHeader(sortColumn: String?, ascending: Boolean, onSort: (String) -> Unit) {
     Row(
         modifier = Modifier
-            .height(BoxScoreHeaderHeight),
+            .height(BoxScoreHeaderHeight)
+            .background(SportsColors.BoxScoreSection),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf("MIN", "PTS", "REB", "AST", "DREB", "OREB", "STL", "BLK", "FG", "3PT", "FT", "TO", "PF", "PIR", "+/-").forEach { column ->
@@ -546,6 +551,7 @@ private fun StatsHeader(sortColumn: String?, ascending: Boolean, onSort: (String
 @Composable
 private fun StatsRow(
     row: GameSummaryPlayerRowUi,
+    striped: Boolean,
     onClick: () -> Unit
 ) {
     val pmText =
@@ -556,6 +562,7 @@ private fun StatsRow(
     Row(
         modifier = Modifier
             .height(BoxScoreRowHeight)
+            .background(if (striped) SportsColors.BoxScoreStripe else SportsColors.Surface)
             .clickable(role = Role.Button, onClickLabel = "View ${row.playerName}'s game stats", onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -583,7 +590,8 @@ private fun TeamStatsTotalRow(
 ) {
     Row(
         modifier = Modifier
-            .height(BoxScoreRowHeight),
+            .height(BoxScoreRowHeight)
+            .background(SportsColors.BoxScoreSection),
         verticalAlignment = Alignment.CenterVertically
     ) {
         StatCell("")
@@ -695,7 +703,7 @@ private fun BenchDivider(isTextVisible: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f))
+            .background(SportsColors.BoxScoreSection)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Text(

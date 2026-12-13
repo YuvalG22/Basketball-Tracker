@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,11 +36,11 @@ fun TeamShootingPanel(events: List<LiveEvent>, opponentName: String, modifier: M
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Afeka", modifier = Modifier.weight(1f), color = SportsColors.Green,
+                Text("Afeka", modifier = Modifier.weight(1f), color = SportsColors.TeamText,
                     fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp,
                     textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(32.dp))
-                Text(opponentName, modifier = Modifier.weight(1f), color = Color(0xFF8185F5),
+                Text(opponentName, modifier = Modifier.weight(1f), color = SportsColors.OpponentText,
                     fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp,
                     textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

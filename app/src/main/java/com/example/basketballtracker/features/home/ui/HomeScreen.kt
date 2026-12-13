@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.basketballtracker.core.data.db.entities.GameEntity
 import com.example.basketballtracker.core.data.db.entities.GameSeason
 import com.example.basketballtracker.ui.theme.SportsColors
+import com.example.basketballtracker.ui.theme.AppThemeSelector
 import com.example.basketballtracker.utils.formatClock
 import com.example.basketballtracker.utils.formatDate
 
@@ -77,6 +78,11 @@ fun HomeContent(
                         Text(if (isSyncing) "Syncing…" else "Sync")
                     }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("Theme", style = MaterialTheme.typography.labelLarge, color = SportsColors.Muted)
+                    AppThemeSelector()
+                }
                 OutlinedButton(onClick = onSchedule, modifier = Modifier.fillMaxWidth()) { Text("Team schedule") }
                 syncError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 if (state.loading) {
@@ -111,7 +117,7 @@ fun HomeContent(
 @Composable
 private fun GameDayAction(state: HomeState, onNewGame: () -> Unit, onContinue: (Long) -> Unit) {
     val live = state.liveGames.firstOrNull()
-    Card(colors = CardDefaults.cardColors(containerColor = SportsColors.Text), shape = RoundedCornerShape(20.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = SportsColors.Hero), shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(if (live == null) Icons.Default.SportsBasketball else Icons.Default.PlayArrow,
@@ -123,17 +129,17 @@ private fun GameDayAction(state: HomeState, onNewGame: () -> Unit, onContinue: (
                 Text("Ready for tip-off?", style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, color = Color.White)
                 Text("Choose your opponent and roster, then start recording the game.",
-                    color = Color(0xFFCEDAF0), style = MaterialTheme.typography.bodyLarge)
+                    color = SportsColors.HeroMuted, style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text("vs ${englishTeamName(live.opponentName)}", style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, color = Color.White)
-                Text(gameDetails(live), color = Color(0xFFCEDAF0))
+                Text(gameDetails(live), color = SportsColors.HeroMuted)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${live.teamScore} – ${live.opponentScore}", color = Color.White,
                             style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
-                        Text("AFEKA · ${englishTeamName(live.opponentName)}", color = Color(0xFFCEDAF0),
+                        Text("AFEKA · ${englishTeamName(live.opponentName)}", color = SportsColors.HeroMuted,
                             style = MaterialTheme.typography.labelMedium)
                     }
                     Text("Q${live.currentPeriod}\n${formatClock(live.clockSecRemaining)}", color = Color.White,
@@ -143,7 +149,7 @@ private fun GameDayAction(state: HomeState, onNewGame: () -> Unit, onContinue: (
             Button(onClick = { if (live == null) onNewGame() else onContinue(live.id) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = SportsColors.Accent, contentColor = Color.White)) {
+                colors = ButtonDefaults.buttonColors(containerColor = SportsColors.Accent, contentColor = SportsColors.OnAccent)) {
                 Icon(if (live == null) Icons.Default.Add else Icons.Default.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(if (live == null) "Start new game" else "Resume game", fontWeight = FontWeight.Bold)

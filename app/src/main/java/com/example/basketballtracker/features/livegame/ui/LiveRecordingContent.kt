@@ -61,7 +61,6 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
     }
     val roster: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
-            Text("On court: ${court.size}/5", color = SportsColors.Green)
             PlayersPanel(
                 gameDate = s.gameDateEpoch,
                 onCourtPlayers = s.players.filter { it.id in court },

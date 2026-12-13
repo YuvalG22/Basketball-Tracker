@@ -273,6 +273,7 @@ fun PlayerShotChart(
                 contentScale = ContentScale.FillBounds
             )
 
+            val shotColors = SportsColors
             Canvas(modifier = Modifier.matchParentSize()) {
                 shots.forEach { shot ->
                     val center = Offset(
@@ -282,24 +283,24 @@ fun PlayerShotChart(
 
                     if (shot.made) {
                         drawCircle(
-                            color = SportsColors.Green,
+                            color = shotColors.ShotMade,
                             radius = 7f,
                             center = center
                         )
                         drawCircle(
-                            color = SportsColors.Text,
+                            color = shotColors.Text,
                             radius = 7f,
                             center = center,
                             style = Stroke(width = 2f)
                         )
                     } else {
                         drawCircle(
-                            color = SportsColors.Red,
+                            color = shotColors.ShotMissed,
                             radius = 7f,
                             center = center
                         )
                         drawCircle(
-                            color = SportsColors.Text,
+                            color = shotColors.Text,
                             radius = 7f,
                             center = center,
                             style = Stroke(width = 2f)

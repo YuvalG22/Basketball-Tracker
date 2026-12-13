@@ -54,7 +54,7 @@ fun RowScope.MissedShotButton(
         ) {
             Text(
                 label,
-                color = if (enabled) SportsColors.OnAccent else SportsColors.Muted,
+                color = if (enabled) SportsColors.OnRed else SportsColors.Muted,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -62,7 +62,7 @@ fun RowScope.MissedShotButton(
                 Icons.Outlined.Cancel,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = if (enabled) SportsColors.OnAccent else SportsColors.Muted
+                tint = if (enabled) SportsColors.OnRed else SportsColors.Muted
             )
         }
     }
@@ -91,7 +91,7 @@ fun RowScope.MadeShotButton(
         ) {
             Text(
                 label,
-                color = if (enabled) SportsColors.OnAccent else SportsColors.Muted,
+                color = if (enabled) SportsColors.OnGreen else SportsColors.Muted,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -99,7 +99,7 @@ fun RowScope.MadeShotButton(
                 Icons.Outlined.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = if (enabled) SportsColors.OnAccent else SportsColors.Muted
+                tint = if (enabled) SportsColors.OnGreen else SportsColors.Muted
             )
         }
     }

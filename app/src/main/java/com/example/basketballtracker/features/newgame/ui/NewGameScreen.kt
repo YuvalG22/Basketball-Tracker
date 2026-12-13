@@ -9,7 +9,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.basketballtracker.ui.theme.SportsColors
 
-private val NewGameAccent = SportsColors.Accent
+private val NewGameAccent: androidx.compose.ui.graphics.Color
+    @Composable get() = SportsColors.Accent
 
 @Composable
 fun StyledTextField(

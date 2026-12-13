@@ -97,16 +97,17 @@ fun FullCourtPanel(
                 Image(painterResource(R.drawable.full_court_original_parquet),
                     contentDescription = "Full court: our team left, opponent right",
                     modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+                val shotColors = SportsColors
                 Canvas(Modifier.matchParentSize()) {
                     shots.forEach { shot ->
                         val point = courtPosition(shot.shotX!!, shot.shotY!!, shot.type.isOpponentEvent())
                         val center = Offset(point.x / 28f * size.width, point.y / 15f * size.height)
                         val made = shot.type in setOf(EventType.TWO_MADE, EventType.THREE_MADE,
                             EventType.OPP_TWO_MADE, EventType.OPP_THREE_MADE)
-                        if (made) drawCircle(SportsColors.Green, 10f, center, style = Stroke(6f))
+                        if (made) drawCircle(shotColors.ShotMade, 10f, center, style = Stroke(6f))
                         else {
-                            drawLine(SportsColors.Red, center - Offset(10f, 10f), center + Offset(10f, 10f), 6f)
-                            drawLine(SportsColors.Red, center + Offset(-10f, 10f), center + Offset(10f, -10f), 6f)
+                            drawLine(shotColors.ShotMissed, center - Offset(10f, 10f), center + Offset(10f, 10f), 6f)
+                            drawLine(shotColors.ShotMissed, center + Offset(-10f, 10f), center + Offset(10f, -10f), 6f)
                         }
                     }
                 }

@@ -56,7 +56,7 @@ fun NextPeriodButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier =
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = SportsColors.Green,
-            contentColor = SportsColors.OnAccent,
+            contentColor = SportsColors.OnGreen,
             disabledContainerColor = SportsColors.Green.copy(alpha = 0.15f),
             disabledContentColor = SportsColors.Muted)
     ) {
@@ -84,7 +84,7 @@ private fun ClockActionButton(
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = color,
-            contentColor = SportsColors.OnAccent,
+            contentColor = if (color == SportsColors.Green) SportsColors.OnGreen else SportsColors.OnAccent,
             disabledContainerColor = color.copy(alpha = 0.15f),
             disabledContentColor = SportsColors.Muted)
     ) {

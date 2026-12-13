@@ -16,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -134,9 +133,8 @@ private fun ActionFeedItem(
     editingEnabled: Boolean
 ) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < .5f
-    val teamColor = if (dark) Color(0xFF70C35D) else Color(0xFF65B957)
-    val opponentColor = Color(0xFF8185F5)
+    val teamColor = SportsColors.Team
+    val opponentColor = SportsColors.Opponent
     val first = card.first
     val score = card.last
     val left = if (isHomeGame) score.teamScoreAtEvent else score.opponentScoreAtEvent
@@ -212,7 +210,7 @@ private fun ActionFeedItem(
                     ) {
                         Text(
                             actionBadge(row.type), style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold, color = Color(0xFF142442), maxLines = 1
+                            fontWeight = FontWeight.Bold, color = Color(0xFF101114), maxLines = 1
                         )
                     }
                     Text(

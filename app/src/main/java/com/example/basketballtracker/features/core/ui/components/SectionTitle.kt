@@ -18,7 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SummaryAccent = SportsColors.Orange
+private val SummaryAccent: androidx.compose.ui.graphics.Color
+    @Composable get() = SportsColors.Orange
 
 @Composable
 fun SectionTitle(text: String) {

@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -44,7 +45,7 @@ import com.example.basketballtracker.core.data.remote.RetrofitClient
 import com.example.basketballtracker.features.games.data.GamesRepository
 import com.example.basketballtracker.features.livegame.data.LiveGameRepository
 import com.example.basketballtracker.features.stats.data.SeasonStatsRepository
-import com.example.basketballtracker.ui.theme.BasketballTrackerTheme
+import com.example.basketballtracker.ui.theme.AppTheme
 import java.util.concurrent.TimeUnit
 import androidx.core.graphics.toColorInt
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -60,7 +61,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            BasketballTrackerTheme {
+            AppTheme {
                 val nav = rememberNavController()
 
                 val app = LocalContext.current.applicationContext as BasketballApp
@@ -128,10 +129,13 @@ private fun SystemBarsController(
     hideSystemBars: Boolean
 ) {
     val view = LocalView.current
+    val darkTheme = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    LaunchedEffect(hideSystemBars) {
+    LaunchedEffect(hideSystemBars, darkTheme) {
         val window = (view.context as Activity).window
         val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = !darkTheme
+        controller.isAppearanceLightNavigationBars = !darkTheme
 
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

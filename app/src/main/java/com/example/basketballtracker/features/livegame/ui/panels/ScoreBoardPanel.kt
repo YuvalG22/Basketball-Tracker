@@ -299,7 +299,7 @@ fun ScoreBoard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.width(10.dp).fillMaxHeight().background(SportsColors.Green)
+            Modifier.width(10.dp).fillMaxHeight().background(SportsColors.Team)
         )
         LeftTeamScore(
             "AFEKA",
@@ -325,7 +325,7 @@ fun ScoreBoard(
             scoreAccessory = if (possession == "opponent") scoreAccessory else null,
         )
         Box(
-            Modifier.width(10.dp).fillMaxHeight().background(Color(0xFF8185F5))
+            Modifier.width(10.dp).fillMaxHeight().background(SportsColors.Opponent)
         )
     }
 }
