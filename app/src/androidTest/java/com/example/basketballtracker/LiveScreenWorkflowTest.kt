@@ -59,6 +59,16 @@ class LiveScreenWorkflowTest {
             val restoration = StateRestorationTester(compose)
             restoration.setContent { BasketballTrackerTheme { Box(Modifier.width(width.dp)) { LiveRecordingContent(vm, {}) } } }
             compose.waitUntil(5000) { vm.ui.value.events.size == 5 }
+            compose.onNodeWithContentDescription("Scoreboard menu").performClick()
+            compose.onNodeWithText("Stats").performClick()
+            compose.onNodeWithText("BOX SCORE").assertIsDisplayed()
+            compose.onNodeWithText("PTS").assertIsDisplayed()
+            compose.onNodeWithText("Player 1").assertIsDisplayed()
+            assertEquals(5, vm.ui.value.events.size)
+            assertFalse(vm.ui.value.clock.isRunning)
+            assertEquals(600, vm.ui.value.clock.secRemaining)
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithText("BOX SCORE").assertDoesNotExist()
             compose.onNodeWithTag("live-full-court").assertIsDisplayed()
             if (width >= 1100) {
                 val body = compose.onNodeWithTag("live-body").getUnclippedBoundsInRoot()

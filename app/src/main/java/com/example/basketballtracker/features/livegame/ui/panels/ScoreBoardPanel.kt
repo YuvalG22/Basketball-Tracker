@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.PauseCircleOutline
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -113,6 +112,7 @@ fun ScoreBoardPanel(
     hasError: Boolean = false,
     possession: String? = null,
     onFlipPossession: () -> Unit = {},
+    onStats: () -> Unit,
 ) {
     Card(
         modifier,
@@ -146,7 +146,7 @@ fun ScoreBoardPanel(
                         }
                         ScoreBoardClock(clock, adjustClock, onAdjustPeriod)
                         Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
-                            ScoreBoardMenu(onEndGame)
+                            ScoreBoardMenu(onEndGame, onStats, enabled && !isEnded)
                         }
                     }
                     if (clock.secRemaining <= 0 && !clock.isRunning && !isEnded) {
@@ -180,13 +180,13 @@ fun CloudStatusIcon(hasError: Boolean) {
 }
 
 @Composable
-private fun ScoreBoardMenu(onEndGame: () -> Unit) {
+fun ScoreBoardMenu(onEndGame: () -> Unit, onStats: () -> Unit, endGameEnabled: Boolean = true) {
     var menuExpanded by remember { mutableStateOf(false) }
     var showEndDialog by remember { mutableStateOf(false) }
     Box() {
         IconButton(onClick = { menuExpanded = true }) {
             Icon(
-                imageVector = Icons.Default.Settings,
+                imageVector = Icons.Default.MoreVert,
                 contentDescription = "Scoreboard menu"
             )
         }
@@ -199,6 +199,14 @@ private fun ScoreBoardMenu(onEndGame: () -> Unit) {
             shadowElevation = 12.dp,
         ) {
             DropdownMenuItem(
+                text = { Text("Stats") },
+                onClick = {
+                    menuExpanded = false
+                    onStats()
+                },
+            )
+            DropdownMenuItem(
+                enabled = endGameEnabled,
                 text = {
                     Box(
                         modifier = Modifier.fillMaxWidth(),

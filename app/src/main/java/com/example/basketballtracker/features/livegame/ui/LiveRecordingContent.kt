@@ -53,6 +53,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var outgoing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showStats by rememberSaveable(s.gameId) { mutableStateOf(false) }
     val record: (EventType, ShotMeta?) -> Unit = { type, meta ->
         if (available && (type.isOpponentEvent() || playerEnabled)) vm.addEvent(
             type,
@@ -131,6 +132,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                     hasError = error != null,
                     possession = s.possession,
                     onFlipPossession = vm::flipPossession,
+                    onStats = { showStats = true },
                 )
                 else Column(
                     Modifier
@@ -165,30 +167,13 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                             color = if (s.clock.isRunning) SportsColors.Green else MaterialTheme.colorScheme.onSurface,
                         )
                         CloudStatusIcon(hasError = error != null)
+                        ScoreBoardMenu(
+                            onEndGame = onEnd,
+                            onStats = { showStats = true },
+                            endGameEnabled = available,
+                        )
                     }
                     ClockControls(s.clock, vm::toggleClock, vm::nextQuarter, available)
-                    Row {
-                        var end by remember { mutableStateOf(false) }
-                        TextButton(
-                            onClick = { end = true },
-                            enabled = available
-                        ) { Text("End game") }
-                        if (end) AlertDialog(
-                            onDismissRequest = { end = false },
-                            title = { Text("End game?") },
-                            confirmButton = {
-                                TextButton(onClick = { end = false; onEnd() }) {
-                                    Text(
-                                        "End"
-                                    )
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = {
-                                    end = false
-                                }) { Text("Cancel") }
-                            })
-                    }
                 }
                 if (wide) BoxWithConstraints(
                     Modifier.weight(1f).fillMaxWidth().testTag("live-body")
@@ -309,6 +294,7 @@ fun LiveRecordingContent(vm: LiveGameViewModel, onEnd: () -> Unit) {
                 }
             }
         }
+        if (showStats) LiveBoxScoreDialog(s, box, onClose = { showStats = false })
         val editing = s.events.firstOrNull { it.id == editingId }
         LaunchedEffect(editingId, editing, saving) {
             if (editingId != null && editing == null && !saving) {

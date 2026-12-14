@@ -333,7 +333,7 @@ fun pct(made: Int, att: Int): Int {
 internal fun BoxScoreCard(
     rows: List<GameSummaryPlayerRowUi>,
     teamTotals: TeamTotals,
-    onPlayerClick: (Long) -> Unit
+    onPlayerClick: ((Long) -> Unit)? = null
 ) {
 
     val horizontalScroll = rememberScrollState()
@@ -367,7 +367,9 @@ internal fun BoxScoreCard(
             ) {
                 SectionTitle("BOX SCORE")
                 Spacer(Modifier.height(6.dp))
-                Text("Tap a column to sort, again to reverse, a third time to reset. Tap a player for game stats · Swipe for more columns", color = SportsColors.Muted,
+                Text("Tap a column to sort, again to reverse, a third time to reset. " +
+                    (if (onPlayerClick != null) "Tap a player for game stats · " else "") +
+                    "Swipe for more columns", color = SportsColors.Muted,
                     style = MaterialTheme.typography.bodySmall)
             }
 
@@ -403,7 +405,7 @@ internal fun BoxScoreCard(
 
                         starters.forEachIndexed { index, row ->
 
-                            StatsRow(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
+                            StatsRow(row, striped = index % 2 == 1, onClick = onPlayerClick?.let { click -> { click(row.playerId) } })
 
                             DividerLine()
                         }
@@ -414,7 +416,7 @@ internal fun BoxScoreCard(
 
                         bench.forEachIndexed { index, row ->
 
-                            StatsRow(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
+                            StatsRow(row, striped = index % 2 == 1, onClick = onPlayerClick?.let { click -> { click(row.playerId) } })
 
                             DividerLine()
                         }
@@ -431,7 +433,7 @@ internal fun BoxScoreCard(
 private fun FixedPlayersColumn(
     starters: List<GameSummaryPlayerRowUi>,
     bench: List<GameSummaryPlayerRowUi>,
-    onPlayerClick: (Long) -> Unit,
+    onPlayerClick: ((Long) -> Unit)?,
     playerHeader: @Composable () -> Unit
 ) {
 
@@ -443,7 +445,7 @@ private fun FixedPlayersColumn(
 
         starters.forEachIndexed { index, row ->
 
-            PlayerCell(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
+            PlayerCell(row, striped = index % 2 == 1, onClick = onPlayerClick?.let { click -> { click(row.playerId) } })
 
             DividerLine()
         }
@@ -454,7 +456,7 @@ private fun FixedPlayersColumn(
 
         bench.forEachIndexed { index, row ->
 
-            PlayerCell(row, striped = index % 2 == 1, onClick = { onPlayerClick(row.playerId) })
+            PlayerCell(row, striped = index % 2 == 1, onClick = onPlayerClick?.let { click -> { click(row.playerId) } })
 
             DividerLine()
         }
@@ -482,7 +484,7 @@ private fun PlayerHeader(sortColumn: String?, ascending: Boolean, onSort: () -> 
 private fun PlayerCell(
     row: GameSummaryPlayerRowUi,
     striped: Boolean,
-    onClick: () -> Unit
+    onClick: (() -> Unit)?
 ) {
 
     Column(
@@ -490,7 +492,7 @@ private fun PlayerCell(
             .fillMaxWidth()
             .height(BoxScoreRowHeight)
             .background(if (striped) SportsColors.BoxScoreStripe else SportsColors.Surface)
-            .clickable(role = Role.Button, onClickLabel = "View ${row.playerName}'s game stats", onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "View ${row.playerName}'s game stats", onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.Center
     ) {
@@ -552,7 +554,7 @@ private fun StatsHeader(sortColumn: String?, ascending: Boolean, onSort: (String
 private fun StatsRow(
     row: GameSummaryPlayerRowUi,
     striped: Boolean,
-    onClick: () -> Unit
+    onClick: (() -> Unit)?
 ) {
     val pmText =
         if (row.plusMinus > 0)
@@ -563,7 +565,7 @@ private fun StatsRow(
         modifier = Modifier
             .height(BoxScoreRowHeight)
             .background(if (striped) SportsColors.BoxScoreStripe else SportsColors.Surface)
-            .clickable(role = Role.Button, onClickLabel = "View ${row.playerName}'s game stats", onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "View ${row.playerName}'s game stats", onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically
     ) {
         StatCell(row.min)

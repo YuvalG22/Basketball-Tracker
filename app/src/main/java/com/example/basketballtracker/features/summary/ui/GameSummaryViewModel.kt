@@ -140,7 +140,7 @@ class GameSummaryViewModel(
     }
 }
 
-private fun buildTeamTotals(
+internal fun buildTeamTotals(
     boxes: List<PlayerBox>,
     secondsPlayedById: Map<Long, Int>
 ): TeamTotals {
@@ -194,7 +194,7 @@ private fun buildQuarterScores(
     }
 }
 
-private fun detectStartersByCreatedAt(events: List<LiveEvent>): Set<Long> {
+internal fun detectStartersByCreatedAt(events: List<LiveEvent>): Set<Long> {
     val onCourt = LinkedHashSet<Long>()
 
     events
