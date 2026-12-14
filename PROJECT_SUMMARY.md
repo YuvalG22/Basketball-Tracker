@@ -76,6 +76,12 @@ The app supports recording without an internet connection once the necessary inf
 
 ## 2. What users can do in the Android app
 
+The screenshots in this document were captured on the connected Samsung tablet using the real app screens with an isolated **Falcons (Demo)** game. The demonstration uses six fictional players and an in-memory database; its events are not uploaded to the server. The offline sync message visible in the free-throw screenshot is expected for this demonstration.
+
+![App home showing the demo game, resume control, schedule, and season overview](docs/images/project-summary/01-home.png)
+
+*Figure 1 — Home: resume the demo game, open the team schedule, or review the season overview.*
+
 - **Manage the team:** add and edit players, maintain names and jersey numbers, select local player photos, and manage season membership. Players can be marked as having left a team and restored to eligibility while retaining their historical records. A photo selected on the device should not be assumed to be uploaded to the website.
 - **Prepare games:** create a game or start a scheduled fixture, choose the available roster, and select the starting five. Game details distinguish the opponent, home/away setting, round, and playoff information where applicable.
 - **Record games:** operate the clock, manage the lineup and possession, record shots and other actions, and follow guided prompts for related events.
@@ -95,7 +101,19 @@ The detailed statistics depend on what the recorder enters. Accurate shot locati
 4. **Choose exactly five starters.** These must come from the selected roster. Starting-lineup records provide the basis for tracking who is on court.
 5. **Start the game.** The app opens the live recording screen with the game clock initially paused. Record the opening jump-ball winner when prompted and start the clock when play begins.
 
+![Scheduled game setup with six demo players selected for the game roster](docs/images/project-summary/02-roster.png)
+
+*Figure 2 — Select the available roster. This example uses the scheduled-fixture setup; the player list scrolls to show the remaining players.*
+
+![Starting lineup selection with Alex, Ben, Chris, Dan, and Eli selected and Finn on the bench](docs/images/project-summary/03-starters.png)
+
+*Figure 3 — Choose five starters from the roster, then select Start game.*
+
 The live screen brings together the score, period, clock, possession, players, court, action controls, and event feed. The recorder selects one of the team's players when an action requires individual attribution. Opponent actions are recorded at team level rather than against a separate opponent player roster.
+
+![Live demo game showing a 5–3 score, shot locations, player statistics, action buttons, and linked event cards](docs/images/project-summary/04-live.png)
+
+*Figure 4 — The populated live screen: select a player on the left, record shots on the court, use action controls below, and review the event feed on the right. The feed and player list scroll independently.*
 
 ### 3.2 Clock, periods, and possession
 
@@ -131,6 +149,24 @@ The recorder chooses the number of free throws; this is not a fully automatic ru
 
 ### 3.4 Example possession sequence
 
+The following tablet screenshots show the actual guided recording prompts. They come from one short demonstration game; the illustrative sequence below explains the same kinds of decisions.
+
+![Assist selection after Alex's made basket, offering eligible teammates or no assist](docs/images/project-summary/05-assist.png)
+
+*Figure 5 — After Alex's made shot, choose Ben as the assister or select No assist. The basket is confirmed with the assist choice.*
+
+![Rebound prompt after Chris misses, with block, player rebound, opponent rebound, and out-of-bounds options](docs/images/project-summary/06-rebound.png)
+
+*Figure 6 — After a miss, attribute the rebound, record a block first if needed, or choose Out of bounds. The app classifies a team rebound here as offensive.*
+
+![Turnover cause dialog offering Steal, Out of bounds, and Other](docs/images/project-summary/07-turnover.png)
+
+*Figure 7 — Select the turnover cause. For an opponent turnover caused by a steal, the next choice identifies the team's stealer.*
+
+![Second free-throw attempt for Ben with Made and Missed controls and the local-only sync message](docs/images/project-summary/08-free-throws.png)
+
+*Figure 8 — Record each free throw separately. Ben has made the first attempt; the recorder now marks attempt two as made or missed. A final miss can lead to a rebound prompt.*
+
 The following example illustrates the workflow rather than an existing game:
 
 1. At **Q1, 9:40**, Player A makes a two-point shot. Select A and hold the shot location on the team's court. Choose Player B in the assist prompt. The system records A's basket and B's assist, adds two points, and retains the shot location and game time.
@@ -147,6 +183,10 @@ Use **Undo** to remove the latest logical action, or select an action from the e
 
 The event editor exposes supported corrections such as the player, assist attribution, shot location, and possession-award team. Shot location changes can also change the two/three-point classification. Available edits depend on event type; the editor validates changes before saving.
 
+![Production event editor for Alex's made basket with shooter and shot-location controls](docs/images/project-summary/09-edit.png)
+
+*Figure 9 — Review and correct a recorded action. This scrollable editor shows the shooter and shot location, with the linked assist further down; Save changes activates after a valid change.*
+
 Recorded data is persisted through an ordered local save queue. Some interface feedback is shown before the disk write finishes, so a visible preview is not itself confirmation of durable storage. If local saving fails, the app reports that actions are waiting to save and provides a retry path before continuing. Unfinished choices, including assist, turnover, foul/free-throw, and rebound flows, have persisted drafts that can be restored after reopening the game.
 
 ### 3.6 Ending the game and reviewing performance
@@ -156,6 +196,14 @@ Resolve unfinished prompts and use the end-game action. The app stops the clock,
 The summary provides the result, period scoring, sortable player box scores, shooting information, and player-level game details. Recorded substitutions and scoring events produce playing time and plus/minus. Shooting events produce makes, attempts, percentages, and shot maps; other events produce rebounds, assists, turnovers, steals, blocks, fouls, and related performance measures such as PIR (Performance Index Rating).
 
 Finished games remain available in history and contribute to the applicable season statistics. Finishing locally and publishing the final result to the server are separate steps.
+
+![Completed demo game showing Afeka's 6–3 win, quarter scores, team totals, and shooting](docs/images/project-summary/10-summary.png)
+
+*Figure 10 — The short demo ends early with a 6–3 result. The summary combines the final score, period scoring, team totals, and shot map.*
+
+![Player box score for the completed demo game showing individual performance columns](docs/images/project-summary/11-box-score.png)
+
+*Figure 11 — Scroll down in the same summary to compare the players' recorded statistics. Column headers support sorting, and player rows open individual game details.*
 
 ## 4. How the app works with the server and API
 
@@ -258,7 +306,7 @@ The website supports Hebrew and English, adjusts text direction accordingly, and
 
 The descriptions above were checked against the local source. These entry points help maintainers follow the implementation:
 
-- **App setup and recording:** [game setup](<BasketballTracker/app/src/main/java/com/example/basketballtracker/features/newgame/ui/NewGameSetup.kt>), [live recording view model](<BasketballTracker/app/src/main/java/com/example/basketballtracker/features/livegame/ui/LiveGameViewModel.kt>), [court gestures](<BasketballTracker/app/src/main/java/com/example/basketballtracker/features/livegame/ui/panels/FullCourtPanel.kt>), and [recording repository](<BasketballTracker/app/src/main/java/com/example/basketballtracker/features/livegame/data/LiveGameRepository.kt>).
-- **App synchronization:** [sync manager](<BasketballTracker/app/src/main/java/com/example/basketballtracker/core/data/db/SyncManager.kt>), [background scheduler](<BasketballTracker/app/src/main/java/com/example/basketballtracker/core/data/db/SyncScheduler.kt>), and [worker](<BasketballTracker/app/src/main/java/com/example/basketballtracker/core/data/db/SyncWorker.kt>).
-- **Server:** [API setup](<Basketball Tracker API/basketball-backend/src/app.js>), [sync storage](<Basketball Tracker API/basketball-backend/src/syncStore.js>), and [snapshot implementation](<Basketball Tracker API/basketball-backend/src/syncSnapshot.js>).
-- **Website:** [routes](<Basketball-Tracker-Web/basketball-stats-web/src/App.jsx>), [game view](<Basketball-Tracker-Web/basketball-stats-web/src/components/GameDetails.jsx>), [live game cards](<Basketball-Tracker-Web/basketball-stats-web/src/components/LiveGames.jsx>), [confirmed clock logic](<Basketball-Tracker-Web/basketball-stats-web/src/utils/liveClock.js>), and [league snapshot integration](<Basketball-Tracker-Web/basketball-stats-web/src/data/leagueStandings.js>).
+- **App setup and recording:** [game setup](<app/src/main/java/com/example/basketballtracker/features/newgame/ui/NewGameSetup.kt>), [live recording view model](<app/src/main/java/com/example/basketballtracker/features/livegame/ui/LiveGameViewModel.kt>), [court gestures](<app/src/main/java/com/example/basketballtracker/features/livegame/ui/panels/FullCourtPanel.kt>), and [recording repository](<app/src/main/java/com/example/basketballtracker/features/livegame/data/LiveGameRepository.kt>).
+- **App synchronization:** [sync manager](<app/src/main/java/com/example/basketballtracker/core/data/db/SyncManager.kt>), [background scheduler](<app/src/main/java/com/example/basketballtracker/core/data/db/SyncScheduler.kt>), and [worker](<app/src/main/java/com/example/basketballtracker/core/data/db/SyncWorker.kt>).
+- **Server:** [API setup](<../Basketball Tracker API/basketball-backend/src/app.js>), [sync storage](<../Basketball Tracker API/basketball-backend/src/syncStore.js>), and [snapshot implementation](<../Basketball Tracker API/basketball-backend/src/syncSnapshot.js>).
+- **Website:** [routes](<../Basketball-Tracker-Web/basketball-stats-web/src/App.jsx>), [game view](<../Basketball-Tracker-Web/basketball-stats-web/src/components/GameDetails.jsx>), [live game cards](<../Basketball-Tracker-Web/basketball-stats-web/src/components/LiveGames.jsx>), [confirmed clock logic](<../Basketball-Tracker-Web/basketball-stats-web/src/utils/liveClock.js>), and [league snapshot integration](<../Basketball-Tracker-Web/basketball-stats-web/src/data/leagueStandings.js>).
